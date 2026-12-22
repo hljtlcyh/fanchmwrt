@@ -119,10 +119,15 @@
  CLEANFILES += $(am_libelf_pic_a_OBJECTS) libelf.so libelf.so.$(VERSION)
 --- a/lib/Makefile.am
 +++ b/lib/Makefile.am
-@@ -42,3 +42,10 @@ noinst_HEADERS = fixedsizehash.h libeu.h
- 		 atomics.h stdatomic-fbsd.h dynamicsizehash_concurrent.h \
- 		 eu-search.h locks.h
+@@ -43,1 +43,8 @@
  EXTRA_DIST = dynamicsizehash.c dynamicsizehash_concurrent.c
++
++EXTRA_libeu_a_DEPENDENCIES = libeu.manifest
++
++libeu.manifest: $(libeu_a_OBJECTS)
++	echo $^ > $@
++
++MOSTLYCLEANFILES = $(EXTRA_libeu_a_DEPENDENCIES)
 +
 +EXTRA_libeu_a_DEPENDENCIES = libeu.manifest
 +
@@ -132,11 +137,15 @@
 +MOSTLYCLEANFILES = $(EXTRA_libeu_a_DEPENDENCIES)
 --- a/libasm/Makefile.am
 +++ b/libasm/Makefile.am
-@@ -93,4 +93,10 @@ uninstall: uninstall-am
- noinst_HEADERS = libasmP.h symbolhash.h
+@@ -86,1 +86,7 @@
  EXTRA_DIST = libasm.map
- 
++
 +EXTRA_libasm_a_DEPENDENCIES = libasm.manifest
++
++libasm.manifest: $(libasm_a_OBJECTS)
++	echo $^ > $@
++
++MOSTLYCLEANFILES = $(EXTRA_libasm_a_DEPENDENCIES)
 +
 +libasm.manifest: $(libasm_a_OBJECTS)
 +	echo $^ > $@
@@ -145,11 +154,15 @@
  CLEANFILES += $(am_libasm_pic_a_OBJECTS) libasm.so libasm.so.$(VERSION)
 --- a/debuginfod/Makefile.am
 +++ b/debuginfod/Makefile.am
-@@ -132,7 +132,13 @@ uninstall: uninstall-am
- endif
- 
+@@ -132,2 +132,8 @@
  EXTRA_DIST = libdebuginfod.map
--MOSTLYCLEANFILES = $(am_libdebuginfod_pic_a_OBJECTS) $(LIBDEBUGINFOD_SONAME)
++
++EXTRA_libdebuginfod_a_DEPENDENCIES = libdebuginfod.manifest
++
++libdebuginfod.manifest: $(libdebuginfod_a_OBJECTS)
++	echo $^ > $@
++
++MOSTLYCLEANFILES = $(am_libdebuginfod_pic_a_OBJECTS) $(LIBDEBUGINFOD_SONAME) $(EXTRA_libdebuginfod_a_DEPENDENCIES)
 +
 +EXTRA_libdebuginfod_a_DEPENDENCIES = libdebuginfod.manifest
 +
