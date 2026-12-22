@@ -106,10 +106,9 @@
  MAINTAINERCLEANFILES = $(foreach P,i386 x86_64, $P_dis.h)
 --- a/libelf/Makefile.am
 +++ b/libelf/Makefile.am
-@@ -142,4 +142,10 @@ uninstall: uninstall-am
- 
+@@ -1,1 +1,7 @@
  EXTRA_DIST = libelf.map
- 
++
 +EXTRA_libelf_a_DEPENDENCIES = libelf.manifest
 +
 +libelf.manifest: $(libelf_a_OBJECTS)
@@ -121,13 +120,7 @@
 +++ b/lib/Makefile.am
 @@ -43,1 +43,8 @@
  EXTRA_DIST = dynamicsizehash.c dynamicsizehash_concurrent.c
-+
-+EXTRA_libeu_a_DEPENDENCIES = libeu.manifest
-+
-+libeu.manifest: $(libeu_a_OBJECTS)
-+	echo $^ > $@
-+
-+MOSTLYCLEANFILES = $(EXTRA_libeu_a_DEPENDENCIES)
+
 +
 +EXTRA_libeu_a_DEPENDENCIES = libeu.manifest
 +
@@ -141,11 +134,7 @@
  EXTRA_DIST = libasm.map
 +
 +EXTRA_libasm_a_DEPENDENCIES = libasm.manifest
-+
-+libasm.manifest: $(libasm_a_OBJECTS)
-+	echo $^ > $@
-+
-+MOSTLYCLEANFILES = $(EXTRA_libasm_a_DEPENDENCIES)
+
 +
 +libasm.manifest: $(libasm_a_OBJECTS)
 +	echo $^ > $@
@@ -156,13 +145,7 @@
 +++ b/debuginfod/Makefile.am
 @@ -132,2 +132,8 @@
  EXTRA_DIST = libdebuginfod.map
-+
-+EXTRA_libdebuginfod_a_DEPENDENCIES = libdebuginfod.manifest
-+
-+libdebuginfod.manifest: $(libdebuginfod_a_OBJECTS)
-+	echo $^ > $@
-+
-+MOSTLYCLEANFILES = $(am_libdebuginfod_pic_a_OBJECTS) $(LIBDEBUGINFOD_SONAME) $(EXTRA_libdebuginfod_a_DEPENDENCIES)
+
 +
 +EXTRA_libdebuginfod_a_DEPENDENCIES = libdebuginfod.manifest
 +
