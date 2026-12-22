@@ -70,7 +70,7 @@ The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
 +/* IPQ5332 QM group0 buffer limit. */
 +static const int ipq5332_ppe_qm_group_config = 500;
 +
-@@ -262,5 +284,32 @@
+@@ -262,5 +284,33 @@
  };
  
 +/* IPQ5332 unicast and multicast queue thresholds. */
@@ -87,7 +87,6 @@ The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
 +	},
 +};
 +
- /* Scheduler configuration for the assigning and releasing buffers for the
 +/* IPQ5332 unicast and multicast queue thresholds. */
 +static const struct ppe_qm_queue_config ipq5332_ppe_qm_queue_config[] = {
 +	{
@@ -101,11 +100,49 @@ The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
 +		.resume_offset = 18, .dynamic = false,
 +	},
 +};
++
+ /* Scheduler configuration for the assigning and releasing buffers for the
   * packet passing through PPE, which is different per SoC.
   */
-@@ -381,5 +416,76 @@
+@@ -381,5 +416,77 @@
  };
  
++/* IPQ5332 BM arbitration; the invalid final slot is part of the 32 slots. */
++static const struct ppe_scheduler_bm_config ipq5332_ppe_sch_bm_config[] = {
++	{true, false, 2, false, 0},
++	{true, true,  0, false, 0},
++	{true, false, 1, false, 0},
++	{true, true,  1, false, 0},
++	{true, false, 2, false, 0},
++	{true, true,  2, false, 0},
++	{true, false, 0, false, 0},
++	{true, true,  0, false, 0},
++	{true, false, 2, false, 0},
++	{true, true,  1, false, 0},
++	{true, false, 1, false, 0},
++	{true, true,  2, false, 0},
++	{true, false, 0, false, 0},
++	{true, true,  0, false, 0},
++	{true, false, 1, false, 0},
++	{true, true,  1, false, 0},
++	{true, false, 2, false, 0},
++	{true, true,  2, false, 0},
++	{true, false, 1, false, 0},
++	{true, true,  0, false, 0},
++	{true, false, 2, false, 0},
++	{true, true,  1, false, 0},
++	{true, false, 0, false, 0},
++	{true, true,  2, false, 0},
++	{true, false, 2, false, 0},
++	{true, true,  0, false, 0},
++	{true, false, 1, false, 0},
++	{true, true,  1, false, 0},
++	{true, false, 0, false, 0},
++	{true, true,  2, false, 0},
++	{true, false, 1, false, 0},
++	{false, false, 0, false, 0},
++};
++
 +/* IPQ5332 BM arbitration; the invalid final slot is part of the 32 slots. */
 +static const struct ppe_scheduler_bm_config ipq5332_ppe_sch_bm_config[] = {
 +	{true, false, 2, false, 0},
@@ -143,44 +180,9 @@ The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
 +};
 +
  /* Scheduler configuration for dispatching packet on PPE queues, which
-+/* IPQ5332 BM arbitration; the invalid final slot is part of the 32 slots. */
-+static const struct ppe_scheduler_bm_config ipq5332_ppe_sch_bm_config[] = {
-+	{true, false, 2, false, 0},
-+	{true, true,  0, false, 0},
-+	{true, false, 1, false, 0},
-+	{true, true,  1, false, 0},
-+	{true, false, 2, false, 0},
-+	{true, true,  2, false, 0},
-+	{true, false, 0, false, 0},
-+	{true, true,  0, false, 0},
-+	{true, false, 2, false, 0},
-+	{true, true,  1, false, 0},
-+	{true, false, 1, false, 0},
-+	{true, true,  2, false, 0},
-+	{true, false, 0, false, 0},
-+	{true, true,  0, false, 0},
-+	{true, false, 1, false, 0},
-+	{true, true,  1, false, 0},
-+	{true, false, 2, false, 0},
-+	{true, true,  2, false, 0},
-+	{true, false, 1, false, 0},
-+	{true, true,  0, false, 0},
-+	{true, false, 2, false, 0},
-+	{true, true,  1, false, 0},
-+	{true, false, 0, false, 0},
-+	{true, true,  2, false, 0},
-+	{true, false, 2, false, 0},
-+	{true, true,  0, false, 0},
-+	{true, false, 1, false, 0},
-+	{true, true,  1, false, 0},
-+	{true, false, 0, false, 0},
-+	{true, true,  2, false, 0},
-+	{true, false, 1, false, 0},
-+	{false, false, 0, false, 0},
-+};
   * is different per SoC.
   */
-@@ -481,3 +516,30 @@
+@@ -481,3 +516,31 @@
  };
  
 +/* IPQ5332 QM arbitration; enqueue bitmap is zero in every slot. */
@@ -197,7 +199,6 @@ The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
 +	{0x0, 0x0, 1, false, 0x0},
 +};
 +
- static const struct ppe_scheduler_port_config ppe_port_sch_config[] = {
 +/* IPQ5332 QM arbitration; enqueue bitmap is zero in every slot. */
 +static const struct ppe_scheduler_qm_config ipq5332_ppe_sch_qm_config[] = {
 +	{0x0, 0x2, 0, false, 0x0},
@@ -211,6 +212,8 @@ The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
 +	{0x0, 0x0, 2, false, 0x0},
 +	{0x0, 0x0, 1, false, 0x0},
 +};
++
+ static const struct ppe_scheduler_port_config ppe_port_sch_config[] = {
 @@ -891,3 +939,16 @@
  };
  
