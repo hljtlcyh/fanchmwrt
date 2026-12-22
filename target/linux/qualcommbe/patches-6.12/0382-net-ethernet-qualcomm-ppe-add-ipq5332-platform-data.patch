@@ -13,7 +13,10 @@ The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
 
 --- a/drivers/net/ethernet/qualcomm/ppe/ppe.c
 +++ b/drivers/net/ethernet/qualcomm/ppe/ppe.c
-@@ -31,1 +31,11 @@
+@@ -32,6 +32,16 @@
+ /* ICC clocks for enabling PPE device. The avg_bw and peak_bw with value 0
+  * will be updated by the clock rate of PPE.
+  */
 +/* IPQ5332 PPE and NSSNOC-to-SNOC interconnect paths. */
 +static const struct icc_bulk_data ipq5332_icc_data[] = {
 +	{ .name = "ppe", .avg_bw = 0, .peak_bw = 0 },
@@ -25,7 +28,12 @@ The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
 +};
 +
  static const struct icc_bulk_data ipq9574_icc_data[] = {
-@@ -79,1 +89,9 @@
+ 	{
+ 		.name = "ppe",
+@@ -70,6 +80,14 @@
+ 	},
+ };
+ 
 +static const struct ppe_plat_data ipq5332_ppe_data = {
 +	.soc_cfg = &ipq5332_soc_config,
 +	.icc_data = ipq5332_icc_data,
@@ -35,19 +43,32 @@ The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
 +};
 +
  static const struct ppe_plat_data ipq9574_ppe_data = {
-@@ -256,1 +265,2 @@
+ 	.soc_cfg = &ipq9574_soc_config,
+ 	.icc_data = ipq9574_icc_data,
+@@ -251,6 +269,7 @@
+ }
+ 
+ static const struct of_device_id qcom_ppe_of_match[] = {
 +	{ .compatible = "qcom,ipq5332-ppe", .data = &ipq5332_ppe_data },
  	{ .compatible = "qcom,ipq9574-ppe", .data = &ipq9574_ppe_data },
-
+ 	{}
+ };
 --- a/drivers/net/ethernet/qualcomm/ppe/ppe_config.c
 +++ b/drivers/net/ethernet/qualcomm/ppe/ppe_config.c
-@@ -160,1 +160,4 @@
+@@ -160,6 +160,9 @@
+ /* Assign the share buffer number 1550 to group 0 by default. */
  static const int ipq9574_ppe_bm_group_config = 1550;
+ 
 +/* IPQ5332 BM group0 shared buffer limit. */
 +static const int ipq5332_ppe_bm_group_config = 360;
 +
-@@ -216,1 +219,16 @@
- /* Default QM group settings for IPQ9754. */
+ /* The buffer configurations per PPE port. There are 15 BM ports and
+  * 4 BM groups supported by PPE. BM port (0-7) is for EDMA port 0,
+  * BM port (8-13) is for PPE physical port 1-6 and BM port 14 is for
+@@ -216,9 +219,28 @@
+ 	},
+ };
+ 
 +/* IPQ5332: BM ports 0-7 serve EDMA, ports 8-9 serve front-panel ports. */
 +static const struct ppe_bm_port_config ipq5332_ppe_bm_port_config[] = {
 +	{
@@ -63,12 +84,18 @@ The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
 +		.dynamic = true,
 +	},
 +};
-@@ -235,1 +254,4 @@
++
+ /* Default QM group settings for IPQ9754. */
  static const int ipq9574_ppe_qm_group_config = 2000;
+ 
 +/* IPQ5332 QM group0 buffer limit. */
 +static const int ipq5332_ppe_qm_group_config = 500;
 +
-@@ -262,5 +284,19 @@
+ /* Default QM settings for unicast and multicast queues for IPQ9754. */
+ static const struct ppe_qm_queue_config ipq9574_ppe_qm_queue_config[] = {
+ 	{
+@@ -243,6 +265,20 @@
+ 	},
  };
  
 +/* IPQ5332 unicast and multicast queue thresholds. */
@@ -88,7 +115,8 @@ The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
  /* Scheduler configuration for the assigning and releasing buffers for the
   * packet passing through PPE, which is different per SoC.
   */
-@@ -381,5 +416,41 @@
+@@ -349,6 +385,42 @@
+ 	{1, 1, 7, 0, 0},
  };
  
 +/* IPQ5332 BM arbitration; the invalid final slot is part of the 32 slots. */
@@ -130,7 +158,8 @@ The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
  /* Scheduler configuration for dispatching packet on PPE queues, which
   * is different per SoC.
   */
-@@ -481,3 +516,17 @@
+@@ -414,6 +486,20 @@
+ 	{0x98, 6, 5, 1, 2},
  };
  
 +/* IPQ5332 QM arbitration; enqueue bitmap is zero in every slot. */
@@ -148,7 +177,10 @@ The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
 +};
 +
  static const struct ppe_scheduler_port_config ppe_port_sch_config[] = {
-@@ -891,3 +939,16 @@
+ 	{
+ 		.port		= 0,
+@@ -810,6 +896,19 @@
+ 	},
  };
  
 +const struct ppe_soc_config ipq5332_soc_config = {
@@ -165,9 +197,15 @@ The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
 +};
 +
  const struct ppe_soc_config ipq9574_soc_config = {
-
+ 	.bm_group_config = ipq9574_ppe_bm_group_config,
+ 	.bm_port_config = ipq9574_ppe_bm_port_config,
 --- a/drivers/net/ethernet/qualcomm/ppe/ppe_config.h
 +++ b/drivers/net/ethernet/qualcomm/ppe/ppe_config.h
-@@ -111,1 +111,2 @@
+@@ -305,6 +305,7 @@
+ 	unsigned int sch_qm_config_cnt;
+ };
+ 
 +extern const struct ppe_soc_config ipq5332_soc_config;
  extern const struct ppe_soc_config ipq9574_soc_config;
+ 
+ int ppe_hw_config(struct ppe_device *ppe_dev,
