@@ -19,7 +19,7 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
  #include <linux/regmap.h>
  #include <linux/reset.h>
  
-@@ -18,13 +19,15 @@
+@@ -18,10 +19,12 @@
  #include "ppe_config.h"
  #include "ppe_debugfs.h"
  
@@ -38,7 +38,7 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
 -static const struct icc_bulk_data ppe_icc_data[] = {
 +/* IPQ9574 interconnect paths. Zero bandwidths use the PPE clock rate. */
 +static const struct icc_bulk_data ipq9574_icc_data[] = {
-@@ -62,6 +65,15 @@ static const struct icc_bulk_data ppe_icc_data[] = {
+@@ -62,4 +65,13 @@ static const struct icc_bulk_data ppe_icc_data[] = {
  	},
  };
  
@@ -52,13 +52,13 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
 +
 +/* PPE register access ranges. */
  static const struct regmap_range ppe_readable_ranges[] = {
-@@ -99,7 +111,7 @@ static const struct regmap_access_table ppe_reg_table = {
+@@ -99,4 +111,4 @@ static const struct regmap_access_table ppe_reg_table = {
  	.n_yes_ranges = ARRAY_SIZE(ppe_readable_ranges),
  };
  
 -static const struct regmap_config regmap_config_ipq9574 = {
 +static const struct regmap_config ppe_reg_config = {
-@@ -108,7 +120,8 @@ static const struct regmap_config regmap_config_ipq9574 = {
+@@ -108,5 +120,6 @@ static const struct regmap_config regmap_config_ipq9574 = {
  	.max_register = 0xbef800,
  };
  
@@ -66,7 +66,7 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
 +static int ppe_clock_init_and_reset(struct ppe_device *ppe_dev,
 +				    const struct icc_bulk_data *ppe_icc_data)
  {
-@@ -172,12 +185,17 @@ static int qcom_ppe_probe(struct platform_device *pdev)
+@@ -172,9 +185,14 @@ static int qcom_ppe_probe(struct platform_device *pdev)
  {
 +	const struct ppe_plat_data *plat_data;
  	struct device *dev = &pdev->dev;
@@ -82,7 +82,7 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
 +	num_icc = plat_data->num_icc;
  	ppe_dev = devm_kzalloc(dev, struct_size(ppe_dev, icc_paths, num_icc),
  			       GFP_KERNEL);
-@@ -187,20 +205,20 @@ static int qcom_ppe_probe(struct platform_device *pdev)
+@@ -187,18 +205,18 @@ static int qcom_ppe_probe(struct platform_device *pdev)
  	if (IS_ERR(base))
  		return dev_err_probe(dev, PTR_ERR(base), "PPE ioremap failed\n");
  
@@ -137,7 +137,7 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
  /* Set the PPE queue level scheduler configuration. */
  static int ppe_scheduler_l0_queue_map_set(struct ppe_device *ppe_dev,
  					  int node_id, int port,
-@@ -1080,7 +1093,12 @@ int ppe_port_resource_get(struct ppe_device *ppe_dev, int port,
+@@ -1080,5 +1093,10 @@ int ppe_port_resource_get(struct ppe_device *ppe_dev, int port,
  	if (port > ppe_dev->num_ports)
  		return -EINVAL;
  
@@ -149,7 +149,7 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
 +		res = ppe_scheduler_res[port];
 +
  	switch (type) {
-@@ -1427,7 +1445,8 @@ static int ppe_config_bm_threshold(struct ppe_device *ppe_dev, int bm_port_id,
+@@ -1427,6 +1445,7 @@ static int ppe_config_bm_threshold(struct ppe_device *ppe_dev, int bm_port_id,
  }
  /* Configure the buffer threshold for the port flow control function. */
 -static int ppe_config_bm(struct ppe_device *ppe_dev)
@@ -178,7 +178,7 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
  	for (i = 0; i < port_cfg_cnt; i++) {
  		for (bm_port_id = port_cfg[i].port_id_start;
  		     bm_port_id <= port_cfg[i].port_id_end; bm_port_id++) {
-@@ -1470,7 +1489,8 @@ static int ppe_config_bm(struct ppe_device *ppe_dev)
+@@ -1470,6 +1489,7 @@ static int ppe_config_bm(struct ppe_device *ppe_dev)
  /* Configure PPE hardware queue depth, which is decided by the threshold
   * of queue.
   */
@@ -187,7 +187,7 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
 +			 const struct ppe_soc_config *soc_cfg)
  {
  	const struct ppe_qm_queue_config *queue_cfg;
-@@ -1485,15 +1505,15 @@ static int ppe_config_qm(struct ppe_device *ppe_dev)
+@@ -1485,14 +1505,14 @@ static int ppe_config_qm(struct ppe_device *ppe_dev)
  	if (ret)
  		goto qm_config_fail;
  
@@ -237,7 +237,7 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
  
  	/* Configure the depth of QM scheduler entries. */
  	val = FIELD_PREP(PPE_PSCH_SCH_DEPTH_CFG_SCH_DEPTH, count);
-@@ -1995,19 +2016,20 @@ static int ppe_bridge_init(struct ppe_device *ppe_dev)
+@@ -1995,18 +2016,19 @@ static int ppe_bridge_init(struct ppe_device *ppe_dev)
  	return 0;
  }
  
