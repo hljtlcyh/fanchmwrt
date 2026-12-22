@@ -137,7 +137,7 @@
 +MOSTLYCLEANFILES = $(EXTRA_libeu_a_DEPENDENCIES)
 --- a/libasm/Makefile.am
 +++ b/libasm/Makefile.am
-@@ -86,1 +86,7 @@
+@@ -86,1 +86,8 @@
  EXTRA_DIST = libasm.map
 +
 +EXTRA_libasm_a_DEPENDENCIES = libasm.manifest
