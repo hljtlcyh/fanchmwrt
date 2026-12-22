@@ -1,0 +1,12 @@
+From: OpenAI <noreply@openai.com>
+Subject: [PATCH] arm64: dts: qcom: add JDCloud ZhaoYun BE6500 DTB
+
+Build the JDCloud BE6500 board DTS as part of the Qualcomm DTB set.
+The DTS remains a development candidate; no flash image profile is added.
+
+--- a/arch/arm64/boot/dts/qcom/Makefile
++++ b/arch/arm64/boot/dts/qcom/Makefile
+@@ -18,2 +18,3 @@
+ dtb-$(CONFIG_ARCH_QCOM)	+= ipq5332-rdp474.dtb
++dtb-$(CONFIG_ARCH_QCOM)	+= ipq5322-be6500.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= ipq6018-cp01-c1.dtb
