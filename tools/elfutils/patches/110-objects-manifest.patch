@@ -120,7 +120,6 @@
 +++ b/lib/Makefile.am
 @@ -43,1 +43,8 @@
  EXTRA_DIST = dynamicsizehash.c dynamicsizehash_concurrent.c
-
 +
 +EXTRA_libeu_a_DEPENDENCIES = libeu.manifest
 +
@@ -134,18 +133,15 @@
  EXTRA_DIST = libasm.map
 +
 +EXTRA_libasm_a_DEPENDENCIES = libasm.manifest
-
 +
 +libasm.manifest: $(libasm_a_OBJECTS)
 +	echo $^ > $@
 +
 +MOSTLYCLEANFILES = $(EXTRA_libasm_a_DEPENDENCIES)
- CLEANFILES += $(am_libasm_pic_a_OBJECTS) libasm.so libasm.so.$(VERSION)
 --- a/debuginfod/Makefile.am
 +++ b/debuginfod/Makefile.am
-@@ -132,2 +132,8 @@
+@@ -132,1 +132,8 @@
  EXTRA_DIST = libdebuginfod.map
-
 +
 +EXTRA_libdebuginfod_a_DEPENDENCIES = libdebuginfod.manifest
 +
@@ -153,6 +149,3 @@
 +	echo $^ > $@
 +
 +MOSTLYCLEANFILES = $(am_libdebuginfod_pic_a_OBJECTS) $(LIBDEBUGINFOD_SONAME) $(EXTRA_libdebuginfod_a_DEPENDENCIES)
- CLEANFILES += $(am_libdebuginfod_pic_a_OBJECTS) libdebuginfod.so
- 
- # automake std-options override: arrange to pass LD_LIBRARY_PATH
