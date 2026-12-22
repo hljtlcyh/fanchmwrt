@@ -1,1 +1,14 @@
+name: BE6500 image build (not enabled yet)
 
+on:
+  workflow_dispatch:
+
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain build readiness
+        run: |
+          echo "::notice title=Build not enabled::The JDCloud ZhaoYun BE6500 board profile is not yet complete or boot-validated."
+          echo "This placeholder is manual-only and does not compile or publish a firmware image."
+          echo "Do not flash an image until the board DTS, PPE/EDMA, QCA8386, Wi-Fi and partition layout are verified."
