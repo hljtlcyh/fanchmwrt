@@ -106,7 +106,7 @@
  MAINTAINERCLEANFILES = $(foreach P,i386 x86_64, $P_dis.h)
 --- a/libelf/Makefile.am
 +++ b/libelf/Makefile.am
-@@ -142,2 +142,8 @@
+@@ -142,2 +142,9 @@
  EXTRA_DIST = libelf.map
 +
 +EXTRA_libelf_a_DEPENDENCIES = libelf.manifest
@@ -140,7 +140,7 @@
 +MOSTLYCLEANFILES = $(EXTRA_libasm_a_DEPENDENCIES)
 --- a/debuginfod/Makefile.am
 +++ b/debuginfod/Makefile.am
-@@ -132,1 +132,8 @@
+@@ -132,2 +132,9 @@
  EXTRA_DIST = libdebuginfod.map
 +
 +EXTRA_libdebuginfod_a_DEPENDENCIES = libdebuginfod.manifest
