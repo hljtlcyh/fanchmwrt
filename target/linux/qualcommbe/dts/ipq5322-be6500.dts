@@ -69,6 +69,22 @@
 };
 
 /*
+ * NSSCC's UNIPHY0/1 TX/RX parent inputs are the QCA8386 package's
+ * 312.5 MHz reference clocks. Keep TX/RX ordering aligned with the
+ * IPQ5332 NSSCC driver's DT input indices.
+ */
+&nsscc {
+	clocks = <&cmn_pll_nss_200m_clk>,
+		 <&cmn_pll_nss_300m_clk>,
+		 <&gcc GPLL0_OUT_AUX>,
+		 <&qca8386_tx_312p5m>,
+		 <&qca8386_rx_312p5m>,
+		 <&qca8386_tx_312p5m>,
+		 <&qca8386_rx_312p5m>,
+		 <&xo_board>;
+};
+
+/*
  * The OEM BE6500 routes PHY4 directly to PPE port2 (WAN). Only PHY1-3
  * are user ports on the QCA8386 DSA switch. This differs from RE-CS-06,
  * where all four PHYs are attached to switch ports.
