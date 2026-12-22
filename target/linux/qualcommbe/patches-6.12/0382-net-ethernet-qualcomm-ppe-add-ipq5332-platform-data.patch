@@ -5,19 +5,15 @@ Add the IPQ5332 PPE clock, port, BM, QM and scheduler configuration
 using the per-SoC hooks from the preceding patch.
 
 In addition to the four PPE functional paths, request both NSSNOC-to-SNOC
-ICC clock-gate paths exposed by the IPQ5332 GCC ICC provider. This is a
-conservative response to the unresolved EDMA-to-system-memory clock-path
-review question; hardware validation is still required.
+ICC clock-gate paths exposed by the IPQ5332 GCC ICC provider. This addresses
+the EDMA-to-system-memory path review concern; hardware validation remains
+required.
 
-The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665
-qca-ssdk initialization data, as documented in the upstream PPE series.
+The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
 
 --- a/drivers/net/ethernet/qualcomm/ppe/ppe.c
 +++ b/drivers/net/ethernet/qualcomm/ppe/ppe.c
-@@ -26,5 +26,15 @@ struct ppe_plat_data {
- 	unsigned int num_icc, num_ports;
- };
- 
+@@ -31,1 +31,11 @@
 +/* IPQ5332 PPE and NSSNOC-to-SNOC interconnect paths. */
 +static const struct icc_bulk_data ipq5332_icc_data[] = {
 +	{ .name = "ppe", .avg_bw = 0, .peak_bw = 0 },
@@ -28,12 +24,8 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
 +	{ .name = "nssnoc_snoc_1", .avg_bw = 6000, .peak_bw = 6000 },
 +};
 +
- /* IPQ9574 interconnect paths. Zero bandwidths use the PPE clock rate. */
  static const struct icc_bulk_data ipq9574_icc_data[] = {
-@@ -65,4 +105,12 @@ static const struct icc_bulk_data ipq9574_icc_data[] = {
- 	},
- };
- 
+@@ -79,1 +89,9 @@
 +static const struct ppe_plat_data ipq5332_ppe_data = {
 +	.soc_cfg = &ipq5332_soc_config,
 +	.icc_data = ipq5332_icc_data,
@@ -43,29 +35,21 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
 +};
 +
  static const struct ppe_plat_data ipq9574_ppe_data = {
-@@ -237,7 +285,8 @@ static void qcom_ppe_remove(struct platform_device *pdev)
- }
- 
- static const struct of_device_id qcom_ppe_of_match[] = {
+@@ -256,1 +265,2 @@
 +	{ .compatible = "qcom,ipq5332-ppe", .data = &ipq5332_ppe_data },
  	{ .compatible = "qcom,ipq9574-ppe", .data = &ipq9574_ppe_data },
- 	{}
- };
- MODULE_DEVICE_TABLE(of, qcom_ppe_of_match);
+
 --- a/drivers/net/ethernet/qualcomm/ppe/ppe_config.c
 +++ b/drivers/net/ethernet/qualcomm/ppe/ppe_config.c
-@@ -174,4 +174,7 @@ struct ppe_port_schedule_resource {
-  */
+@@ -160,1 +160,4 @@
  static const int ipq9574_ppe_bm_group_config = 1550;
 +/* IPQ5332 BM group0 shared buffer limit. */
 +static const int ipq5332_ppe_bm_group_config = 360;
 +
- 
- /* The buffer configurations per PPE port. There are 15 BM ports and
-@@ -230,4 +233,20 @@ static const struct ppe_bm_port_config ipq9574_ppe_bm_port_config[] = {
- 	},
+@@ -216,3 +219,18 @@
  };
-+
+ 
+ /* Default QM group settings for IPQ9754. */
 +/* IPQ5332: BM ports 0-7 serve EDMA, ports 8-9 serve front-panel ports. */
 +static const struct ppe_bm_port_config ipq5332_ppe_bm_port_config[] = {
 +	{
@@ -81,20 +65,15 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
 +		.dynamic = true,
 +	},
 +};
- 
- /* QM fetches the packet from PPE buffer management for transmitting the
-@@ -240,4 +266,7 @@ static const struct ppe_bm_port_config ipq9574_ppe_bm_port_config[] = {
-  */
+@@ -235,1 +254,4 @@
  static const int ipq9574_ppe_qm_group_config = 2000;
 +/* IPQ5332 QM group0 buffer limit. */
 +static const int ipq5332_ppe_qm_group_config = 500;
 +
- 
- /* Default QM settings for unicast and multicast queues for IPQ9754. */
-@@ -264,4 +293,18 @@ static const struct ppe_qm_queue_config ipq9574_ppe_qm_queue_config[] = {
- 	},
+@@ -262,5 +284,18 @@
  };
-+
+ 
+ /* Scheduler configuration for the assigning and releasing buffers for the
 +/* IPQ5332 unicast and multicast queue thresholds. */
 +static const struct ppe_qm_queue_config ipq5332_ppe_qm_queue_config[] = {
 +	{
@@ -108,53 +87,53 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
 +		.resume_offset = 18, .dynamic = false,
 +	},
 +};
- 
- /* PPE scheduler configuration for BM includes multiple entries. Each entry
-@@ -372,4 +420,40 @@ static const struct ppe_scheduler_bm_config ipq9574_ppe_sch_bm_config[] = {
- 	{true, PPE_SCH_EGRESS,  7, false, 0},
+  * packet passing through PPE, which is different per SoC.
+  */
+@@ -381,5 +416,40 @@
  };
-+
+ 
+ /* Scheduler configuration for dispatching packet on PPE queues, which
 +/* IPQ5332 BM arbitration; the invalid final slot is part of the 32 slots. */
 +static const struct ppe_scheduler_bm_config ipq5332_ppe_sch_bm_config[] = {
-+	{true, PPE_SCH_INGRESS, 2, false, 0},
-+	{true, PPE_SCH_EGRESS,  0, false, 0},
-+	{true, PPE_SCH_INGRESS, 1, false, 0},
-+	{true, PPE_SCH_EGRESS,  1, false, 0},
-+	{true, PPE_SCH_INGRESS, 2, false, 0},
-+	{true, PPE_SCH_EGRESS,  2, false, 0},
-+	{true, PPE_SCH_INGRESS, 0, false, 0},
-+	{true, PPE_SCH_EGRESS,  0, false, 0},
-+	{true, PPE_SCH_INGRESS, 2, false, 0},
-+	{true, PPE_SCH_EGRESS,  1, false, 0},
-+	{true, PPE_SCH_INGRESS, 1, false, 0},
-+	{true, PPE_SCH_EGRESS,  2, false, 0},
-+	{true, PPE_SCH_INGRESS, 0, false, 0},
-+	{true, PPE_SCH_EGRESS,  0, false, 0},
-+	{true, PPE_SCH_INGRESS, 1, false, 0},
-+	{true, PPE_SCH_EGRESS,  1, false, 0},
-+	{true, PPE_SCH_INGRESS, 2, false, 0},
-+	{true, PPE_SCH_EGRESS,  2, false, 0},
-+	{true, PPE_SCH_INGRESS, 1, false, 0},
-+	{true, PPE_SCH_EGRESS,  0, false, 0},
-+	{true, PPE_SCH_INGRESS, 2, false, 0},
-+	{true, PPE_SCH_EGRESS,  1, false, 0},
-+	{true, PPE_SCH_INGRESS, 0, false, 0},
-+	{true, PPE_SCH_EGRESS,  2, false, 0},
-+	{true, PPE_SCH_INGRESS, 2, false, 0},
-+	{true, PPE_SCH_EGRESS,  0, false, 0},
-+	{true, PPE_SCH_INGRESS, 1, false, 0},
-+	{true, PPE_SCH_EGRESS,  1, false, 0},
-+	{true, PPE_SCH_INGRESS, 0, false, 0},
-+	{true, PPE_SCH_EGRESS,  2, false, 0},
-+	{true, PPE_SCH_INGRESS, 1, false, 0},
-+	{false, PPE_SCH_INGRESS, 0, false, 0},
++	{true, false, 2, false, 0},
++	{true, true,  0, false, 0},
++	{true, false, 1, false, 0},
++	{true, true,  1, false, 0},
++	{true, false, 2, false, 0},
++	{true, true,  2, false, 0},
++	{true, false, 0, false, 0},
++	{true, true,  0, false, 0},
++	{true, false, 2, false, 0},
++	{true, true,  1, false, 0},
++	{true, false, 1, false, 0},
++	{true, true,  2, false, 0},
++	{true, false, 0, false, 0},
++	{true, true,  0, false, 0},
++	{true, false, 1, false, 0},
++	{true, true,  1, false, 0},
++	{true, false, 2, false, 0},
++	{true, true,  2, false, 0},
++	{true, false, 1, false, 0},
++	{true, true,  0, false, 0},
++	{true, false, 2, false, 0},
++	{true, true,  1, false, 0},
++	{true, false, 0, false, 0},
++	{true, true,  2, false, 0},
++	{true, false, 2, false, 0},
++	{true, true,  0, false, 0},
++	{true, false, 1, false, 0},
++	{true, true,  1, false, 0},
++	{true, false, 0, false, 0},
++	{true, true,  2, false, 0},
++	{true, false, 1, false, 0},
++	{false, false, 0, false, 0},
 +};
- 
- /* PPE scheduler configuration for QM includes multiple entries. Each entry
-@@ -439,4 +523,18 @@ static const struct ppe_scheduler_qm_config ipq9574_ppe_sch_qm_config[] = {
- 	{0x98, 6, 5, true, 2},
+  * is different per SoC.
+  */
+@@ -481,3 +516,16 @@
  };
-+
+ 
+ static const struct ppe_scheduler_port_config ppe_port_sch_config[] = {
 +/* IPQ5332 QM arbitration; enqueue bitmap is zero in every slot. */
 +static const struct ppe_scheduler_qm_config ipq5332_ppe_sch_qm_config[] = {
 +	{0x0, 0x2, 0, false, 0x0},
@@ -168,10 +147,7 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
 +	{0x0, 0x0, 2, false, 0x0},
 +	{0x0, 0x0, 1, false, 0x0},
 +};
- 
- static const struct ppe_scheduler_port_config ppe_port_sch_config[] = {
-@@ -949,4 +1046,17 @@ static const struct ppe_port_schedule_resource ppe_scheduler_res[] = {
- 	},
+@@ -891,3 +939,16 @@
  };
  
 +const struct ppe_soc_config ipq5332_soc_config = {
@@ -188,41 +164,9 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
 +};
 +
  const struct ppe_soc_config ipq9574_soc_config = {
+
 --- a/drivers/net/ethernet/qualcomm/ppe/ppe_config.h
 +++ b/drivers/net/ethernet/qualcomm/ppe/ppe_config.h
-@@ -316,4 +316,5 @@ struct ppe_soc_config {
- 	unsigned int sch_qm_config_cnt;
- };
- 
+@@ -111,1 +111,2 @@
 +extern const struct ppe_soc_config ipq5332_soc_config;
  extern const struct ppe_soc_config ipq9574_soc_config;
---- a/Documentation/networking/device_drivers/ethernet/qualcomm/ppe/ppe.rst
-+++ b/Documentation/networking/device_drivers/ethernet/qualcomm/ppe/ppe.rst
-@@ -96,5 +96,9 @@ The port wrapper provides connections from the 6 GMAC/XGMACS to UNIPHY (PCS) sup
- various modes such as SGMII/QSGMII/PSGMII/USXGMII/10G-BASER. There are 3 UNIPHY (PCS)
- instances supported on the IPQ9574.
- 
-+IPQ5332 uses the same PPE architecture with two front panel ports and two UNIPHY
-+(PCS) instances. Its Ethernet datapath has a CPU port (port0) and two GMAC/XGMAC
-+ports (port1 and port2).
-+
- Ethernet DMA is used to transmit and receive packets between the Ethernet subsystem
- and ARM host CPU.
-@@ -118,6 +122,8 @@ PPE driver:
-     through the UNIPHY PCS block. Each MAC block includes the GMAC and XGMAC blocks and
-     the switch port can select to use GMAC or XMAC through a MUX selection according to
-     the external PHY's capability.
-+    IPQ5332 has two MACs (MAC0 and MAC1), connected to switch ports port1 and
-+    port2 through two UNIPHY instances.
- - EDMA (Ethernet DMA)
-     The Ethernet DMA is used to transmit and receive Ethernet packets between the PPE
-     ports and the ARM cores.
-@@ -164,6 +170,7 @@ CPU code counters and queue counters.
- PPE Driver Supported SoCs
- =========================
- 
--The PPE driver supports the following IPQ SoC:
-+The PPE driver supports the following IPQ SoCs:
- 
-+- IPQ5332
- - IPQ9574

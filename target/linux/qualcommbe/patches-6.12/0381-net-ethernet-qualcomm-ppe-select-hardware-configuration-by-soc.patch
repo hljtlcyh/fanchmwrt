@@ -11,17 +11,12 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
 
 --- a/drivers/net/ethernet/qualcomm/ppe/ppe.c
 +++ b/drivers/net/ethernet/qualcomm/ppe/ppe.c
-@@ -11,6 +11,7 @@
- #include <linux/module.h>
- #include <linux/of.h>
+@@ -13,1 +13,2 @@
  #include <linux/platform_device.h>
 +#include <linux/property.h>
- #include <linux/regmap.h>
- #include <linux/reset.h>
- 
-@@ -18,10 +19,12 @@
+@@ -17,5 +18,9 @@
+ #include "ppe.h"
  #include "ppe_config.h"
- #include "ppe_debugfs.h"
  
 -#define PPE_PORT_MAX		8
 -#define PPE_CLK_RATE		353000000
@@ -31,15 +26,10 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
 +	unsigned long ppe_clk_rate;
 +	unsigned int num_icc, num_ports;
 +};
- 
--/* ICC clocks for enabling PPE device. The avg_bw and peak_bw with value 0
-- * will be updated by the clock rate of PPE.
-- */
+@@ -31,1 +35,1 @@
 -static const struct icc_bulk_data ppe_icc_data[] = {
-+/* IPQ9574 interconnect paths. Zero bandwidths use the PPE clock rate. */
 +static const struct icc_bulk_data ipq9574_icc_data[] = {
-@@ -62,4 +65,13 @@ static const struct icc_bulk_data ppe_icc_data[] = {
- 	},
+@@ -67,3 +71,11 @@
  };
  
 +static const struct ppe_plat_data ipq9574_ppe_data = {
@@ -50,71 +40,44 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
 +	.num_ports = 8,
 +};
 +
-+/* PPE register access ranges. */
  static const struct regmap_range ppe_readable_ranges[] = {
-@@ -99,4 +111,4 @@ static const struct regmap_access_table ppe_reg_table = {
- 	.n_yes_ranges = ARRAY_SIZE(ppe_readable_ranges),
- };
- 
+@@ -114,1 +126,1 @@
 -static const struct regmap_config regmap_config_ipq9574 = {
 +static const struct regmap_config ppe_reg_config = {
-@@ -108,5 +120,6 @@ static const struct regmap_config regmap_config_ipq9574 = {
- 	.max_register = 0xbef800,
- };
- 
+@@ -124,1 +136,2 @@
 -static int ppe_clock_init_and_reset(struct ppe_device *ppe_dev)
 +static int ppe_clock_init_and_reset(struct ppe_device *ppe_dev,
 +				    const struct icc_bulk_data *ppe_icc_data)
- {
-@@ -172,9 +185,14 @@ static int qcom_ppe_probe(struct platform_device *pdev)
+@@ -181,2 +194,3 @@
+ static int qcom_ppe_probe(struct platform_device *pdev)
  {
 +	const struct ppe_plat_data *plat_data;
- 	struct device *dev = &pdev->dev;
- 	struct ppe_device *ppe_dev;
- 	void __iomem *base;
+@@ -187,3 +201,6 @@
  	int ret, num_icc;
  
 -	num_icc = ARRAY_SIZE(ppe_icc_data);
 +	plat_data = device_get_match_data(dev);
 +	if (!plat_data)
 +		return -EINVAL;
-+
 +	num_icc = plat_data->num_icc;
- 	ppe_dev = devm_kzalloc(dev, struct_size(ppe_dev, icc_paths, num_icc),
- 			       GFP_KERNEL);
-@@ -187,18 +205,18 @@ static int qcom_ppe_probe(struct platform_device *pdev)
- 	if (IS_ERR(base))
- 		return dev_err_probe(dev, PTR_ERR(base), "PPE ioremap failed\n");
- 
+@@ -202,1 +216,1 @@
 -	ppe_dev->regmap = devm_regmap_init_mmio(dev, base, &regmap_config_ipq9574);
 +	ppe_dev->regmap = devm_regmap_init_mmio(dev, base, &ppe_reg_config);
- 	if (IS_ERR(ppe_dev->regmap))
- 		return dev_err_probe(dev, PTR_ERR(ppe_dev->regmap),
- 				     "PPE initialize regmap failed\n");
- 	ppe_dev->dev = dev;
+@@ -207,2 +221,2 @@
 -	ppe_dev->clk_rate = PPE_CLK_RATE;
 -	ppe_dev->num_ports = PPE_PORT_MAX;
 +	ppe_dev->clk_rate = plat_data->ppe_clk_rate;
 +	ppe_dev->num_ports = plat_data->num_ports;
- 	ppe_dev->num_icc_paths = num_icc;
- 
+@@ -211,1 +225,1 @@
 -	ret = ppe_clock_init_and_reset(ppe_dev);
 +	ret = ppe_clock_init_and_reset(ppe_dev, plat_data->icc_data);
- 	if (ret)
- 		return dev_err_probe(dev, ret, "PPE clock config failed\n");
+@@ -215,1 +229,1 @@
 -	ret = ppe_hw_config(ppe_dev);
 +	ret = ppe_hw_config(ppe_dev, plat_data->soc_cfg);
- 	if (ret)
- 		return dev_err_probe(dev, ret, "PPE HW config failed\n");
-@@ -219,7 +237,7 @@ static void qcom_ppe_remove(struct platform_device *pdev)
- }
- 
- static const struct of_device_id qcom_ppe_of_match[] = {
+@@ -224,1 +238,1 @@
 -	{ .compatible = "qcom,ipq9574-ppe" },
 +	{ .compatible = "qcom,ipq9574-ppe", .data = &ipq9574_ppe_data },
- 	{}
- };
- MODULE_DEVICE_TABLE(of, qcom_ppe_of_match);
+
 --- a/drivers/net/ethernet/qualcomm/ppe/ppe_config.c
 +++ b/drivers/net/ethernet/qualcomm/ppe/ppe_config.c
 @@ -835,6 +835,19 @@ static const struct ppe_port_schedule_resource ppe_scheduler_res[] = {
@@ -149,15 +112,10 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
 +		res = ppe_scheduler_res[port];
 +
  	switch (type) {
-@@ -1427,6 +1445,7 @@ static int ppe_config_bm_threshold(struct ppe_device *ppe_dev, int bm_port_id,
- }
- /* Configure the buffer threshold for the port flow control function. */
+@@ -1151,1 +1169,2 @@
 -static int ppe_config_bm(struct ppe_device *ppe_dev)
 +static int ppe_config_bm(struct ppe_device *ppe_dev,
 +			 const struct ppe_soc_config *soc_cfg)
- {
- 	const struct ppe_bm_port_config *port_cfg;
- 	unsigned int i, bm_port_id, port_cfg_cnt;
 @@ -1440,7 +1459,7 @@ static int ppe_config_bm(struct ppe_device *ppe_dev)
  	 */
  	reg = PPE_BM_SHARED_GROUP_CFG_ADDR;
@@ -263,36 +221,22 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
  		return ret;
 --- a/drivers/net/ethernet/qualcomm/ppe/ppe_config.h
 +++ b/drivers/net/ethernet/qualcomm/ppe/ppe_config.h
-@@ -287,7 +287,39 @@ struct ppe_rss_hash_cfg {
- 	u8 hash_fin_outer[PPE_RSS_HASH_TUPLES];
- };
- 
+@@ -93,1 +93,22 @@
 -int ppe_hw_config(struct ppe_device *ppe_dev);
-+/**
-+ * struct ppe_soc_config - SoC-specific PPE hardware configuration.
-+ * @bm_group_config: Buffer Management (BM) group configuration.
-+ * @bm_port_config: Pointer to the BM port configuration array.
-+ * @bm_port_config_cnt: Number of entries in the BM port configuration array.
-+ * @qm_group_config: Queue Management (QM) group configuration.
-+ * @qm_queue_config: Pointer to the QM queue configuration array.
-+ * @qm_queue_config_cnt: Number of entries in the QM queue configuration array.
-+ * @sch_bm_config: Pointer to the BM scheduler arbitration array.
-+ * @sch_bm_config_cnt: Number of entries in the BM scheduler arbitration array.
-+ * @sch_qm_config: Pointer to the QM scheduler arbitration array.
-+ * @sch_qm_config_cnt: Number of entries in the QM scheduler arbitration array.
-+ */
++struct ppe_bm_port_config;
++struct ppe_qm_queue_config;
++struct ppe_scheduler_bm_config;
++struct ppe_scheduler_qm_config;
++
 +struct ppe_soc_config {
 +	int bm_group_config;
 +	const struct ppe_bm_port_config *bm_port_config;
 +	unsigned int bm_port_config_cnt;
-+
 +	int qm_group_config;
 +	const struct ppe_qm_queue_config *qm_queue_config;
 +	unsigned int qm_queue_config_cnt;
-+
 +	const struct ppe_scheduler_bm_config *sch_bm_config;
 +	unsigned int sch_bm_config_cnt;
-+
 +	const struct ppe_scheduler_qm_config *sch_qm_config;
 +	unsigned int sch_qm_config_cnt;
 +};
@@ -301,6 +245,3 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
 +
 +int ppe_hw_config(struct ppe_device *ppe_dev,
 +		  const struct ppe_soc_config *soc_cfg);
- int ppe_queue_scheduler_set(struct ppe_device *ppe_dev,
- 			    int node_id, bool flow_level, int port,
- 			    struct ppe_scheduler_cfg scheduler_cfg);
