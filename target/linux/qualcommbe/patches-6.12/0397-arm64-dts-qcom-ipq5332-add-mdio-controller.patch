@@ -49,7 +49,7 @@ DTS enables the controller when the QCA8386/QCA8084 topology is selected.
  		};
 +
 +		mdio: mdio@90000 {
-+			compatible = "qcom,ipq4019-mdio";
++			compatible = "qcom,ipq5332-mdio", "qcom,ipq4019-mdio";
 +			reg = <0x90000 0x64>;
 +			pinctrl-0 = <&mdio1_pins &mdio0_pins>;
 +			pinctrl-names = "default";
