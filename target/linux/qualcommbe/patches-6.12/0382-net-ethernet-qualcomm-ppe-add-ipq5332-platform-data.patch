@@ -70,23 +70,9 @@ The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
 +/* IPQ5332 QM group0 buffer limit. */
 +static const int ipq5332_ppe_qm_group_config = 500;
 +
-@@ -262,5 +284,33 @@
+@@ -262,5 +284,19 @@
  };
  
-+/* IPQ5332 unicast and multicast queue thresholds. */
-+static const struct ppe_qm_queue_config ipq5332_ppe_qm_queue_config[] = {
-+	{
-+		.queue_start = 0, .queue_end = 255,
-+		.prealloc_buf = 0, .ceil = 300, .weight = 7,
-+		.resume_offset = 18, .dynamic = true,
-+	},
-+	{
-+		.queue_start = 256, .queue_end = 299,
-+		.prealloc_buf = 0, .ceil = 50, .weight = 0,
-+		.resume_offset = 18, .dynamic = false,
-+	},
-+};
-+
 +/* IPQ5332 unicast and multicast queue thresholds. */
 +static const struct ppe_qm_queue_config ipq5332_ppe_qm_queue_config[] = {
 +	{
@@ -104,101 +90,51 @@ The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
  /* Scheduler configuration for the assigning and releasing buffers for the
   * packet passing through PPE, which is different per SoC.
   */
-@@ -381,5 +416,77 @@
+@@ -381,5 +416,41 @@
  };
  
 +/* IPQ5332 BM arbitration; the invalid final slot is part of the 32 slots. */
 +static const struct ppe_scheduler_bm_config ipq5332_ppe_sch_bm_config[] = {
-+	{true, false, 2, false, 0},
-+	{true, true,  0, false, 0},
-+	{true, false, 1, false, 0},
-+	{true, true,  1, false, 0},
-+	{true, false, 2, false, 0},
-+	{true, true,  2, false, 0},
-+	{true, false, 0, false, 0},
-+	{true, true,  0, false, 0},
-+	{true, false, 2, false, 0},
-+	{true, true,  1, false, 0},
-+	{true, false, 1, false, 0},
-+	{true, true,  2, false, 0},
-+	{true, false, 0, false, 0},
-+	{true, true,  0, false, 0},
-+	{true, false, 1, false, 0},
-+	{true, true,  1, false, 0},
-+	{true, false, 2, false, 0},
-+	{true, true,  2, false, 0},
-+	{true, false, 1, false, 0},
-+	{true, true,  0, false, 0},
-+	{true, false, 2, false, 0},
-+	{true, true,  1, false, 0},
-+	{true, false, 0, false, 0},
-+	{true, true,  2, false, 0},
-+	{true, false, 2, false, 0},
-+	{true, true,  0, false, 0},
-+	{true, false, 1, false, 0},
-+	{true, true,  1, false, 0},
-+	{true, false, 0, false, 0},
-+	{true, true,  2, false, 0},
-+	{true, false, 1, false, 0},
-+	{false, false, 0, false, 0},
-+};
-+
-+/* IPQ5332 BM arbitration; the invalid final slot is part of the 32 slots. */
-+static const struct ppe_scheduler_bm_config ipq5332_ppe_sch_bm_config[] = {
-+	{true, false, 2, false, 0},
-+	{true, true,  0, false, 0},
-+	{true, false, 1, false, 0},
-+	{true, true,  1, false, 0},
-+	{true, false, 2, false, 0},
-+	{true, true,  2, false, 0},
-+	{true, false, 0, false, 0},
-+	{true, true,  0, false, 0},
-+	{true, false, 2, false, 0},
-+	{true, true,  1, false, 0},
-+	{true, false, 1, false, 0},
-+	{true, true,  2, false, 0},
-+	{true, false, 0, false, 0},
-+	{true, true,  0, false, 0},
-+	{true, false, 1, false, 0},
-+	{true, true,  1, false, 0},
-+	{true, false, 2, false, 0},
-+	{true, true,  2, false, 0},
-+	{true, false, 1, false, 0},
-+	{true, true,  0, false, 0},
-+	{true, false, 2, false, 0},
-+	{true, true,  1, false, 0},
-+	{true, false, 0, false, 0},
-+	{true, true,  2, false, 0},
-+	{true, false, 2, false, 0},
-+	{true, true,  0, false, 0},
-+	{true, false, 1, false, 0},
-+	{true, true,  1, false, 0},
-+	{true, false, 0, false, 0},
-+	{true, true,  2, false, 0},
-+	{true, false, 1, false, 0},
-+	{false, false, 0, false, 0},
++	{true, PPE_SCH_INGRESS, 2, false, 0},
++	{true, PPE_SCH_EGRESS,  0, false, 0},
++	{true, PPE_SCH_INGRESS, 1, false, 0},
++	{true, PPE_SCH_EGRESS,  1, false, 0},
++	{true, PPE_SCH_INGRESS, 2, false, 0},
++	{true, PPE_SCH_EGRESS,  2, false, 0},
++	{true, PPE_SCH_INGRESS, 0, false, 0},
++	{true, PPE_SCH_EGRESS,  0, false, 0},
++	{true, PPE_SCH_INGRESS, 2, false, 0},
++	{true, PPE_SCH_EGRESS,  1, false, 0},
++	{true, PPE_SCH_INGRESS, 1, false, 0},
++	{true, PPE_SCH_EGRESS,  2, false, 0},
++	{true, PPE_SCH_INGRESS, 0, false, 0},
++	{true, PPE_SCH_EGRESS,  0, false, 0},
++	{true, PPE_SCH_INGRESS, 1, false, 0},
++	{true, PPE_SCH_EGRESS,  1, false, 0},
++	{true, PPE_SCH_INGRESS, 2, false, 0},
++	{true, PPE_SCH_EGRESS,  2, false, 0},
++	{true, PPE_SCH_INGRESS, 1, false, 0},
++	{true, PPE_SCH_EGRESS,  0, false, 0},
++	{true, PPE_SCH_INGRESS, 2, false, 0},
++	{true, PPE_SCH_EGRESS,  1, false, 0},
++	{true, PPE_SCH_INGRESS, 0, false, 0},
++	{true, PPE_SCH_EGRESS,  2, false, 0},
++	{true, PPE_SCH_INGRESS, 2, false, 0},
++	{true, PPE_SCH_EGRESS,  0, false, 0},
++	{true, PPE_SCH_INGRESS, 1, false, 0},
++	{true, PPE_SCH_EGRESS,  1, false, 0},
++	{true, PPE_SCH_INGRESS, 0, false, 0},
++	{true, PPE_SCH_EGRESS,  2, false, 0},
++	{true, PPE_SCH_INGRESS, 1, false, 0},
++	{false, PPE_SCH_INGRESS, 0, false, 0},
 +};
 +
  /* Scheduler configuration for dispatching packet on PPE queues, which
   * is different per SoC.
   */
-@@ -481,3 +516,31 @@
+@@ -481,3 +516,17 @@
  };
  
-+/* IPQ5332 QM arbitration; enqueue bitmap is zero in every slot. */
-+static const struct ppe_scheduler_qm_config ipq5332_ppe_sch_qm_config[] = {
-+	{0x0, 0x2, 0, false, 0x0},
-+	{0x0, 0x1, 2, false, 0x0},
-+	{0x0, 0x0, 1, false, 0x0},
-+	{0x0, 0x0, 2, false, 0x0},
-+	{0x0, 0x1, 0, false, 0x0},
-+	{0x0, 0x2, 1, false, 0x0},
-+	{0x0, 0x0, 2, false, 0x0},
-+	{0x0, 0x0, 1, false, 0x0},
-+	{0x0, 0x0, 2, false, 0x0},
-+	{0x0, 0x0, 1, false, 0x0},
-+};
-+
 +/* IPQ5332 QM arbitration; enqueue bitmap is zero in every slot. */
 +static const struct ppe_scheduler_qm_config ipq5332_ppe_sch_qm_config[] = {
 +	{0x0, 0x2, 0, false, 0x0},
