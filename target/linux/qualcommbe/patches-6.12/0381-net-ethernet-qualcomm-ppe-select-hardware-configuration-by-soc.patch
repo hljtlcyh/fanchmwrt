@@ -14,9 +14,12 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
 @@ -13,1 +13,2 @@
  #include <linux/platform_device.h>
 +#include <linux/property.h>
-@@ -17,5 +18,9 @@
+@@ -24,8 +25,12 @@
+ #include "edma.h"
  #include "ppe.h"
  #include "ppe_config.h"
++#include "ppe_debugfs.h"
++#include "ppe_port.h"
  
 -#define PPE_PORT_MAX		8
 -#define PPE_CLK_RATE		353000000
