@@ -47,6 +47,27 @@
 
 };
 
+&sleep_clk {
+	clock-frequency = <32000>;
+};
+
+&xo_board {
+	clock-frequency = <24000000>;
+};
+
+&xo_clk {
+	clock-frequency = <24000000>;
+};
+
+&ref_48mhz_clk {
+	clock-div = <1>;
+	clock-mult = <2>;
+};
+
+&cmn_pll {
+	status = "okay";
+};
+
 /*
  * The OEM BE6500 routes PHY4 directly to PPE port2 (WAN). Only PHY1-3
  * are user ports on the QCA8386 DSA switch. This differs from RE-CS-06,
