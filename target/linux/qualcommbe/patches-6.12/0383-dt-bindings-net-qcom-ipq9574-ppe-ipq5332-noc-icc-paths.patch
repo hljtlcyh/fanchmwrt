@@ -8,12 +8,12 @@ IPQ9574 layout unchanged.
 
 --- a/Documentation/devicetree/bindings/net/qcom,ipq9574-ppe.yaml
 +++ b/Documentation/devicetree/bindings/net/qcom,ipq9574-ppe.yaml
-@@ -95,4 +95,5 @@ properties:
+@@ -78,3 +78,4 @@ properties:
    compatible:
      enum:
 +      - qcom,ipq5332-ppe
        - qcom,ipq9574-ppe
-@@ -150,6 +151,8 @@ properties:
+@@ -103,9 +103,11 @@ properties:
    interconnects:
 +    minItems: 6
 +    maxItems: 7
@@ -28,7 +28,7 @@ IPQ9574 layout unchanged.
 +      - description: NSS NOC to system NOC path, or NSS NOC to memory NOC on IPQ9574
 +      - description: Second NSS NOC to system NOC path, or memory NOC return path on IPQ9574
 +      - description: Enhanced memory NOC path on IPQ9574
-@@ -162,6 +165,8 @@ properties:
+@@ -113,9 +113,15 @@ properties:
    interconnect-names:
 +    minItems: 6
 +    maxItems: 7
@@ -46,7 +46,7 @@ IPQ9574 layout unchanged.
 +          - nssnoc_snoc_1
 +          - memnoc_nssnoc
        - const: memnoc_nssnoc_1
-@@ -233,6 +238,35 @@ allOf:
+@@ -178,3 +178,44 @@ allOf:
    - $ref: ethernet-switch.yaml
 +  - if:
 +      properties:
