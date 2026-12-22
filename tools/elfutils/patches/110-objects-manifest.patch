@@ -106,7 +106,7 @@
  MAINTAINERCLEANFILES = $(foreach P,i386 x86_64, $P_dis.h)
 --- a/libelf/Makefile.am
 +++ b/libelf/Makefile.am
-@@ -1,1 +1,7 @@
+@@ -142,2 +142,8 @@
  EXTRA_DIST = libelf.map
 +
 +EXTRA_libelf_a_DEPENDENCIES = libelf.manifest
