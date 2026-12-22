@@ -1,0 +1,13 @@
+# IPQ5332 SoC baseline for Linux 6.12.
+# Keep networking/PCIe/Wi-Fi disabled until their complete driver and DTS
+# dependencies have been backported and validated for this kernel series.
+CONFIG_INTERCONNECT_QCOM=y
+CONFIG_IPQ_CMN_PLL=y
+CONFIG_IPQ_GCC_5332=y
+CONFIG_MMC_SDHCI=y
+CONFIG_MMC_SDHCI_MSM=y
+CONFIG_MMC_SDHCI_PLTFM=y
+CONFIG_PINCTRL_IPQ5332=y
+CONFIG_QCOM_SCM=y
+CONFIG_QCOM_SMEM=y
+CONFIG_QCOM_SMEM_STATE=y
