@@ -1,0 +1,32 @@
+From: Luo Jie <quic_luoj@quicinc.com>
+Subject: [PATCH] arm64: dts: qcom: ipq5332: add MDIO controller
+
+Add the IPQ5332 MDIO controller and its MDC/MDIO pin states. The board
+DTS enables the controller when the QCA8386/QCA8084 topology is selected.
+
+--- a/arch/arm64/boot/dts/qcom/ipq5332.dtsi
++++ b/arch/arm64/boot/dts/qcom/ipq5332.dtsi
+@@ -308,6 +308,6 @@
+ 				drive-strength = <8>;
+ 				bias-pull-up;
+ 			};
+ 		};
+ 
+ 		gcc: clock-controller@1800000 {
+@@ -481,1 +481,2 @@
+ 		};
++
+		mdio: mdio@90000 {
++			compatible = "qcom,ipq4019-mdio";
++			reg = <0x90000 0x64>;
++			pinctrl-0 = <&mdio1_pins &mdio0_pins>;
++			pinctrl-names = "default";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			clocks = <&gcc GCC_MDIO_AHB_CLK>;
++			clock-names = "gcc_mdio_ahb_clk";
++			status = "disabled";
++		};
+ 	};
+ 
+ 	timer {
