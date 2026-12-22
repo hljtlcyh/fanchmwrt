@@ -448,7 +448,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
 +	switch_id = dsa_8021q_rx_switch_id(vid);
 +	qos_class = (tci & VLAN_PRIO_MASK) >> VLAN_PRIO_SHIFT;
 +
-+	skb->dev = dsa_conduit_find_user(netdev, switch_id, src_port);
++	skb->dev = dsa_tag_8021q_find_user(netdev, src_port, switch_id, -1, -1);
 +	if (!skb->dev) {
 +		dev_warn_ratelimited(&netdev->dev,
 +				     "QCA 802.1Q decode failed: tci=0x%04x vid=%u src=%d switch=%d\n",
