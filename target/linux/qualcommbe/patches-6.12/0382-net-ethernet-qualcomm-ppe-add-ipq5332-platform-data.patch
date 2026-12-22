@@ -46,9 +46,7 @@ The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
 +/* IPQ5332 BM group0 shared buffer limit. */
 +static const int ipq5332_ppe_bm_group_config = 360;
 +
-@@ -216,3 +219,18 @@
- };
- 
+@@ -216,1 +219,16 @@
  /* Default QM group settings for IPQ9754. */
 +/* IPQ5332: BM ports 0-7 serve EDMA, ports 8-9 serve front-panel ports. */
 +static const struct ppe_bm_port_config ipq5332_ppe_bm_port_config[] = {
