@@ -23,7 +23,7 @@ Signed-off-by: Lei Wei <quic_leiwei@quicinc.com>
 
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/net/pcs/qcom,ipq9574-pcs.yaml
-@@ -0,0 +1,190 @@
+@@ -0,0 +1,191 @@
 +# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 +%YAML 1.2
 +---
@@ -104,6 +104,7 @@ Signed-off-by: Lei Wei <quic_leiwei@quicinc.com>
 +  compatible:
 +    enum:
 +      - qcom,ipq9574-pcs
++      - qcom,ipq5332-pcs
 +
 +  reg:
 +    maxItems: 1
