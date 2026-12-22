@@ -40,11 +40,10 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  		sleep_clk: sleep-clk {
  			compatible = "fixed-clock";
  			#clock-cells = <0>;
-@@ -848,6 +860,22 @@
- 			clock-names = "gcc_mdio_ahb_clk";
- 			status = "disabled";
+@@ -218,6 +230,23 @@
+ 				 <0>;
  		};
-+
+ 
 +		nsscc: clock-controller@39b00000 {
 +			compatible = "qcom,ipq5332-nsscc";
 +			reg = <0x39b00000 0x80000>;
@@ -60,9 +59,10 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
 +			#reset-cells = <1>;
 +			#interconnect-cells = <1>;
 +		};
- 	};
- 
- 	thermal-zones {
++
+ 		tcsr_mutex: hwlock@1905000 {
+ 			compatible = "qcom,tcsr-mutex";
+ 			reg = <0x01905000 0x20000>;
 --- a/drivers/clk/qcom/Kconfig
 +++ b/drivers/clk/qcom/Kconfig
 @@ -208,9 +208,18 @@ config IPQ_GCC_5332
