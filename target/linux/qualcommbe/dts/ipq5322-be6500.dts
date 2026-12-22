@@ -90,7 +90,6 @@
  */
 &mdio {
 	status = "okay";
-	phy-reset-gpios = <&tlmm 51 GPIO_ACTIVE_LOW>;
 };
 
 &qca8386 {
