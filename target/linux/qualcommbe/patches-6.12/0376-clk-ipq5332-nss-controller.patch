@@ -65,7 +65,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  	thermal-zones {
 --- a/drivers/clk/qcom/Kconfig
 +++ b/drivers/clk/qcom/Kconfig
-@@ -208,6 +208,15 @@ config IPQ_GCC_5332
+@@ -208,9 +208,18 @@ config IPQ_GCC_5332
  	depends on ARM64 || COMPILE_TEST
  	help
  	  Support for the global clock controller on ipq5332 devices.
