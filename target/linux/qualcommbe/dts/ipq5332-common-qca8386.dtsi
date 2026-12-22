@@ -25,16 +25,6 @@
 };
 
 &mdio {
-	clocks = <&gcc GCC_MDIO_AHB_CLK>,
-		 <&gcc GCC_UNIPHY0_AHB_CLK>,
-		 <&gcc GCC_UNIPHY0_SYS_CLK>,
-		 <&gcc GCC_UNIPHY1_AHB_CLK>,
-		 <&gcc GCC_UNIPHY1_SYS_CLK>;
-	clock-names = "gcc_mdio_ahb_clk",
-		      "uniphy0_ahb_clk", "uniphy0_sys_clk",
-		      "uniphy1_ahb_clk", "uniphy1_sys_clk";
-	mdio_clk_fixup;
-
 	qca8386_nsscc: clock-controller@18 {
 		compatible = "qcom,qca8386-nsscc", "qcom,qca8084-nsscc";
 		reg = <0x18>;
