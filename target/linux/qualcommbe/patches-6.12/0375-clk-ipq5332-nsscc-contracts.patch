@@ -23,7 +23,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
 
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/clock/qcom,ipq5332-nsscc.yaml
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,46 @@
 +# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 +%YAML 1.2
 +---
@@ -70,24 +70,6 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
 +
 +unevaluatedProperties: false
 +
-+examples:
-+  - |
-+    clock-controller@39b00000 {
-+      compatible = "qcom,ipq5332-nsscc";
-+      reg = <0x39b00000 0x80000>;
-+      clocks = <&bias_pll_cc_clk>,
-+               <&bias_pll_nss_noc_clk>,
-+               <&gcc_gpll0_out_aux>,
-+               <&uniphy 0>,
-+               <&uniphy 1>,
-+               <&uniphy 2>,
-+               <&uniphy 3>,
-+               <&xo_board_clk>;
-+      #clock-cells = <1>;
-+      #reset-cells = <1>;
-+      #interconnect-cells = <1>;
-+    };
-+...
 --- a/drivers/clk/qcom/gcc-ipq5332.c
 +++ b/drivers/clk/qcom/gcc-ipq5332.c
 @@ -3270,6 +3270,8 @@ static const struct qcom_icc_hws_data ic
