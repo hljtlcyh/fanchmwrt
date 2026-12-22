@@ -65,7 +65,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  			reg = <0x01905000 0x20000>;
 --- a/drivers/clk/qcom/Kconfig
 +++ b/drivers/clk/qcom/Kconfig
-@@ -208,9 +208,18 @@ config IPQ_GCC_5332
+@@ -210,9 +210,18 @@ config IPQ_GCC_5332
  	depends on ARM64 || COMPILE_TEST
  	help
  	  Support for the global clock controller on ipq5332 devices.
