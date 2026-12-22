@@ -94,6 +94,7 @@
 
 		port@4 {
 			status = "disabled";
+			/delete-property/ label;
 			/delete-property/ phy-mode;
 			/delete-property/ phy-handle;
 		};
