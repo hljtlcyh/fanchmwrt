@@ -7,12 +7,12 @@ outputs in the order required by the NSSCC RCG parent table.
 
 --- a/arch/arm64/boot/dts/qcom/ipq5332.dtsi
 +++ b/arch/arm64/boot/dts/qcom/ipq5332.dtsi
-@@@ -10,3 +10,4 @@
+@@ -10,3 +10,4 @@
  #include <dt-bindings/clock/qcom,ipq5332-gcc.h>
 +#include <dt-bindings/net/qcom,ipq9574-pcs.h>
  #include <dt-bindings/interconnect/qcom,ipq5332.h>
  #include <dt-bindings/interrupt-controller/arm-gic.h>
-@@@ -246,11 +247,24 @@
+@@ -246,11 +247,24 @@
  			clocks = <&cmn_pll_nss_200m_clk>,
  				 <&cmn_pll_nss_300m_clk>,
  				 <&gcc GPLL0_OUT_AUX>,
@@ -45,7 +45,7 @@ outputs in the order required by the NSSCC RCG parent table.
 
 --- a/Documentation/devicetree/bindings/clock/qcom,ipq5332-nsscc.yaml
 +++ b/Documentation/devicetree/bindings/clock/qcom,ipq5332-nsscc.yaml
-@@@ -26,13 +26,40 @@ properties:
+@@ -26,13 +26,40 @@ properties:
    clocks:
 +    minItems: 14
 +    maxItems: 14
@@ -88,7 +88,7 @@ outputs in the order required by the NSSCC RCG parent table.
  
    '#power-domain-cells': false
    '#interconnect-cells':
-@@@ -41,4 +68,5 @@ required:
+@@ -41,4 +68,5 @@ required:
    - compatible
    - clocks
 +  - clock-names
@@ -97,7 +97,7 @@ outputs in the order required by the NSSCC RCG parent table.
 
 --- a/drivers/clk/qcom/nsscc-ipq5332.c
 +++ b/drivers/clk/qcom/nsscc-ipq5332.c
-@@@ -9,7 +9,9 @@
+@@ -9,7 +9,9 @@
  #include <linux/interconnect-provider.h>
  #include <linux/module.h>
  #include <linux/platform_device.h>
@@ -107,7 +107,7 @@ outputs in the order required by the NSSCC RCG parent table.
  #include <linux/regmap.h>
  
  #include <dt-bindings/clock/qcom,ipq5332-nsscc.h>
-@@@ -1033,13 +1035,73 @@
+@@ -1033,13 +1035,73 @@
  static int nss_cc_ipq5332_probe(struct platform_device *pdev)
  {
 -	return qcom_cc_probe(pdev, &nss_cc_ipq5332_desc);
