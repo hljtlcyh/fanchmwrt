@@ -33,7 +33,7 @@ the verified Wi-Fi reference clock and enables it.
  #include <dt-bindings/clock/qcom,ipq5332-gcc.h>
  #include <dt-bindings/interconnect/qcom,ipq5332.h>
  #include <dt-bindings/interrupt-controller/arm-gic.h>
-@@ -18,23 +19,39 @@
+@@ -18,23 +19,36 @@
  	clocks {
 +		ref_48mhz_clk: ref-48mhz-clk {
 +			compatible = "fixed-factor-clock";
@@ -61,11 +61,7 @@ the verified Wi-Fi reference clock and enables it.
  		};
  
  		xo_board: xo-board-clk {
--			compatible = "fixed-clock";
-+			compatible = "fixed-factor-clock";
-+			clocks = <&ref_48mhz_clk>;
-+			clock-div = <2>;
-+			clock-mult = <1>;
+ 			compatible = "fixed-clock";
  			#clock-cells = <0>;
  		};
 +
@@ -74,7 +70,7 @@ the verified Wi-Fi reference clock and enables it.
 +			#clock-cells = <0>;
 +		};
  	};
-@@ -229,8 +246,21 @@
+@@ -229,8 +243,21 @@
  			#clock-cells = <1>;
  			#reset-cells = <1>;
  			#interconnect-cells = <1>;
