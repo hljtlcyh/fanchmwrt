@@ -69,21 +69,6 @@
 };
 
 /*
- * The IPQ5332 PCS driver exports each UNIPHY's SerDes RX/TX clocks to
- * NSSCC. Input indices are TX then RX; PCS clock IDs are RX=0, TX=1.
- */
-&nsscc {
-	clocks = <&cmn_pll_nss_200m_clk>,
-		 <&cmn_pll_nss_300m_clk>,
-		 <&gcc GPLL0_OUT_AUX>,
-		 <&pcs0 PCS_TX_CLK>,
-		 <&pcs0 PCS_RX_CLK>,
-		 <&pcs1 PCS_TX_CLK>,
-		 <&pcs1 PCS_RX_CLK>,
-		 <&xo_board>;
-};
-
-/*
  * The OEM BE6500 routes PHY4 directly to PPE port2 (WAN). Only PHY1-3
  * are user ports on the QCA8386 DSA switch. This differs from RE-CS-06,
  * where all four PHYs are attached to switch ports.
