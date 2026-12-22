@@ -6,7 +6,7 @@ Describe the two IPQ5332 PCS instances and their NSSCC MII clock inputs.
 
 --- a/Documentation/devicetree/bindings/net/pcs/qcom,ipq9574-pcs.yaml
 +++ b/Documentation/devicetree/bindings/net/pcs/qcom,ipq9574-pcs.yaml
-@@@ -78,3 +78,4 @@ properties:
+@@ -78,3 +78,4 @@ properties:
    compatible:
      enum:
        - qcom,ipq9574-pcs
@@ -14,7 +14,7 @@ Describe the two IPQ5332 PCS instances and their NSSCC MII clock inputs.
 
 --- a/drivers/net/pcs/pcs-qcom-ipq9574.c
 +++ b/drivers/net/pcs/pcs-qcom-ipq9574.c
-@@@ -227,5 +227,6 @@
+@@ -227,5 +227,6 @@
  static const struct of_device_id ipq9574_pcs_of_mtable[] = {
  	{ .compatible = "qcom,ipq9574-pcs" },
 +	{ .compatible = "qcom,ipq5332-pcs" },
@@ -24,13 +24,13 @@ Describe the two IPQ5332 PCS instances and their NSSCC MII clock inputs.
 
 --- a/arch/arm64/boot/dts/qcom/ipq5332.dtsi
 +++ b/arch/arm64/boot/dts/qcom/ipq5332.dtsi
-@@@ -10,4 +10,5 @@
+@@ -10,4 +10,5 @@
  #include <dt-bindings/clock/qcom,ipq5332-cmn-pll.h>
  #include <dt-bindings/clock/qcom,ipq5332-gcc.h>
 +#include <dt-bindings/clock/qcom,ipq5332-nsscc.h>
  #include <dt-bindings/net/qcom,ipq9574-pcs.h>
  #include <dt-bindings/interconnect/qcom,ipq5332.h>
-@@@ -389,1 +390,41 @@
+@@ -389,1 +390,41 @@
 +		pcs0: ethernet-pcs@7a00000 {
 +			compatible = "qcom,ipq5332-pcs";
 +			reg = <0x7a00000 0x10000>;
