@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR BSD-3-Clause)
+
+/dts-v1/;
+
+#include "ipq5332-common.dtsi"
+#include "ipq5332-common-qca8386.dtsi"
+
+/ {
+	model = "JDCloud ZhaoYun BE6500 (IPQ5332 Ethernet bring-up)";
+	compatible = "jdcloud,be6500", "qcom,ipq5332";
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0x0 0x40000000 0x0 0x40000000>;
+	};
+
+	aliases {
+		led-boot = &led_system_blue;
+		led-failsafe = &led_system_red;
+		led-running = &led_system_green;
+		led-upgrade = &led_system_blue;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+		pinctrl-0 = <&led_pins>;
+		pinctrl-names = "default";
+
+		led_system_red: system-red {
+			color = <LED_COLOR_ID_RED>;
+			function = LED_FUNCTION_STATUS;
+			gpios = <&tlmm 24 GPIO_ACTIVE_HIGH>;
+		};
+
+		led_system_green: system-green {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_STATUS;
+			gpios = <&tlmm 49 GPIO_ACTIVE_HIGH>;
+		};
+
+		led_system_blue: system-blue {
+			color = <LED_COLOR_ID_BLUE>;
+			function = LED_FUNCTION_STATUS;
+			gpios = <&tlmm 33 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
+	/* Button GPIO mapping is intentionally not enabled until verified. */
+	keys {
+		status = "disabled";
+	};
+};
+
+/*
+ * The OEM BE6500 routes PHY4 directly to PPE port2 (WAN). Only PHY1-3
+ * are user ports on the QCA8386 DSA switch. This differs from RE-CS-06,
+ * where all four PHYs are attached to switch ports.
+ */
+&mdio {
+	status = "okay";
+	phy-reset-gpios = <&tlmm 51 GPIO_ACTIVE_LOW>;
+};
+
+&qca8386 {
+	ports {
+		port@1 {
+			label = "lan1";
+		};
+
+		port@2 {
+			label = "lan2";
+		};
+
+		port@3 {
+			label = "lan3";
+		};
+
+		port@4 {
+			status = "disabled";
+			/delete-property/ phy-mode;
+			/delete-property/ phy-handle;
+		};
+	};
+};
+
+&qcom_ppe {
+	ethernet-ports {
+		port@2 {
+			reg = <2>;
+			label = "wan";
+			phy-mode = "sgmii";
+			managed = "in-band-status";
+			pcs-handle = <&pcs1_ch0>;
+			phy-handle = <&qca8386_phy4>;
+			clocks = <&nsscc NSS_CC_PORT2_MAC_CLK>,
+				 <&nsscc NSS_CC_PORT2_RX_CLK>,
+				 <&nsscc NSS_CC_PORT2_TX_CLK>;
+			clock-names = "mac", "rx", "tx";
+			resets = <&nsscc NSS_CC_PORT2_MAC_CLK_ARES>,
+				 <&nsscc NSS_CC_PORT2_RX_CLK_ARES>,
+				 <&nsscc NSS_CC_PORT2_TX_CLK_ARES>;
+			reset-names = "mac", "rx", "tx";
+		};
+	};
+};
+
+&sdhc {
+	bus-width = <4>;
+	max-frequency = <192000000>;
+	mmc-ddr-1_8v;
+	mmc-hs200-1_8v;
+	non-removable;
+	status = "okay";
+};
+
+/* Wi-Fi/PCIe and USB are deliberately not enabled in this first DTS. */
