@@ -14,12 +14,7 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
 @@ -13,1 +13,2 @@
  #include <linux/platform_device.h>
 +#include <linux/property.h>
-@@ -24,7 +25,11 @@
- #include "edma.h"
- #include "ppe.h"
- #include "ppe_config.h"
- #include "ppe_debugfs.h"
- 
+@@ -30,2 +30,8 @@
 -#define PPE_PORT_MAX		8
 -#define PPE_CLK_RATE		353000000
 +struct ppe_plat_data {
@@ -28,6 +23,7 @@ not add an IPQ5332 compatible or enable a JDCloud board profile.
 +	unsigned long ppe_clk_rate;
 +	unsigned int num_icc, num_ports;
 +};
++
 @@ -31,1 +35,1 @@
 -static const struct icc_bulk_data ppe_icc_data[] = {
 +static const struct icc_bulk_data ipq9574_icc_data[] = {
