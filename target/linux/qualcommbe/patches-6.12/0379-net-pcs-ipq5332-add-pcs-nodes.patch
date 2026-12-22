@@ -4,14 +4,6 @@ Subject: [PATCH] net: pcs: add IPQ5332 PCS compatible and SoC nodes
 Reuse the IPQ9574 PCS implementation for the IPQ5332 UNIPHY PCS blocks.
 Describe the two IPQ5332 PCS instances and their NSSCC MII clock inputs.
 
---- a/Documentation/devicetree/bindings/net/pcs/qcom,ipq9574-pcs.yaml
-+++ b/Documentation/devicetree/bindings/net/pcs/qcom,ipq9574-pcs.yaml
-@@ -78,3 +78,4 @@ properties:
-   compatible:
-     enum:
-       - qcom,ipq9574-pcs
-+      - qcom,ipq5332-pcs
-
 --- a/drivers/net/pcs/pcs-qcom-ipq9574.c
 +++ b/drivers/net/pcs/pcs-qcom-ipq9574.c
 @@ -227,5 +227,6 @@
