@@ -14,7 +14,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
 ---
 --- a/Documentation/devicetree/bindings/net/dsa/dsa-port.yaml
 +++ b/Documentation/devicetree/bindings/net/dsa/dsa-port.yaml
-@@ -55,6 +55,7 @@ properties:
+@@ -55,6 +55,7 @@
        - edsa
        - ocelot
        - ocelot-8021q
@@ -24,9 +24,10 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
        - seville
 --- a/drivers/net/dsa/qca/qca8k-8xxx.c
 +++ b/drivers/net/dsa/qca/qca8k-8xxx.c
-@@ -1892,2 +1892,48 @@ qca8k_get_tag_protocol(struct dsa_switch
+@@ -1899,6 +1899,53 @@
  	return DSA_TAG_PROTO_QCA;
  }
+ 
 +static int qca8k_change_tag_protocol(struct dsa_switch *ds,
 +				     enum dsa_tag_protocol proto)
 +{
@@ -73,7 +74,11 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
 +	return 0;
 +}
 +
-@@ -2048,6 +2094,8 @@ static int qca8k_connect_tag_protocol(st
++
+ static int qca8k_port_change_master(struct dsa_switch *ds, int port,
+ 				    struct net_device *master,
+ 				    struct netlink_ext_ack *extack)
+@@ -2043,6 +2090,8 @@
  		tagger_data->mib_autocast_handler = qca8k_mib_autocast_handler;
  
  		break;
@@ -82,7 +87,8 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  	default:
  		return -EOPNOTSUPP;
  	}
-@@ -2155,5 +2155,6 @@ static const struct dsa_switch_ops qca8k_switch_ops = {
+@@ -2308,6 +2357,7 @@
+ 	.port_change_conduit	= qca8k_port_change_master,
  	.conduit_state_change	= qca8k_conduit_change,
  	.connect_tag_protocol	= qca8k_connect_tag_protocol,
 +	.change_tag_protocol	= qca8k_change_tag_protocol,
@@ -99,7 +105,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  
  #include "qca8k.h"
  
-@@ -466,6 +467,142 @@ out:
+@@ -436,6 +437,142 @@
  	return ret;
  }
  
@@ -242,7 +248,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  int qca8k_mib_init(struct qca8k_priv *priv)
  {
  	int ret;
-@@ -592,6 +729,9 @@ static int qca8k_port_configure_learning
+@@ -569,6 +706,9 @@
  {
  	struct qca8k_priv *priv = ds->priv;
  
@@ -252,7 +258,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  	if (learning)
  		return regmap_set_bits(priv->regmap,
  				       QCA8K_PORT_LOOKUP_CTRL(port),
-@@ -706,6 +846,8 @@ int qca8k_port_bridge_flags(struct dsa_s
+@@ -683,6 +823,8 @@
  		if (ret)
  			return ret;
  	}
@@ -261,7 +267,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  
  	if (flags.mask & BR_ISOLATED) {
  		struct dsa_port *dp = dsa_to_port(ds, port);
-@@ -731,6 +873,9 @@ int qca8k_port_bridge_join(struct dsa_sw
+@@ -708,6 +850,9 @@
  {
  	struct qca8k_priv *priv = ds->priv;
  
@@ -271,7 +277,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  	return qca8k_update_port_member(priv, port, bridge.dev, true);
  }
  
-@@ -740,6 +885,9 @@ void qca8k_port_bridge_leave(struct dsa_
+@@ -717,6 +862,9 @@
  	struct qca8k_priv *priv = ds->priv;
  	int err;
  
@@ -281,7 +287,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  	err = qca8k_update_port_member(priv, port, bridge.dev, false);
  	if (err)
  		dev_err(priv->dev,
-@@ -1051,6 +1199,11 @@ int qca8k_port_vlan_filtering(struct dsa
+@@ -1002,6 +1150,11 @@
  	struct qca8k_priv *priv = ds->priv;
  	int ret;
  
@@ -295,7 +301,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  				QCA8K_PORT_LOOKUP_VLAN_MODE_MASK,
 --- a/drivers/net/dsa/qca/qca8k.h
 +++ b/drivers/net/dsa/qca/qca8k.h
-@@ -90,6 +90,10 @@
+@@ -89,6 +89,10 @@
  #define   QCA8K_MDIO_MASTER_MAX_PORTS			5
  #define   QCA8K_MDIO_MASTER_MAX_REG			32
  
@@ -306,7 +312,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  /* LED control register */
  #define QCA8K_LED_PORT_COUNT				3
  #define QCA8K_LED_COUNT					((QCA8K_NUM_PORTS - QCA8K_NUM_CPU_PORTS) * QCA8K_LED_PORT_COUNT)
-@@ -151,6 +155,14 @@
+@@ -150,6 +154,14 @@
  #define   QCA8K_PORT_STATUS_LINK_AUTO			BIT(9)
  #define   QCA8K_PORT_STATUS_LINK_PAUSE			BIT(10)
  #define   QCA8K_PORT_STATUS_FLOW_AUTO			BIT(12)
@@ -321,7 +327,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  #define QCA8K_REG_PORT_HDR_CTRL(_i)			(0x9c + (_i * 4))
  #define   QCA8K_PORT_HDR_CTRL_RX_MASK			GENMASK(3, 2)
  #define   QCA8K_PORT_HDR_CTRL_TX_MASK			GENMASK(1, 0)
-@@ -193,6 +205,11 @@
+@@ -192,6 +204,11 @@
  #define   QCA8K_PORT_VLAN_SVID_MASK			GENMASK(11, 0)
  #define   QCA8K_PORT_VLAN_SVID(x)			FIELD_PREP(QCA8K_PORT_VLAN_SVID_MASK, x)
  #define QCA8K_REG_PORT_VLAN_CTRL1(_i)			(0x424 + (_i * 8))
@@ -333,7 +339,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  #define QCA8K_REG_IPV4_PRI_BASE_ADDR			0x470
  #define QCA8K_REG_IPV4_PRI_ADDR_MASK			0x474
  
-@@ -327,6 +344,11 @@
+@@ -326,6 +343,11 @@
  #define QCA8K_EGREES_VLAN_PORT_MASK(_i)			(GENMASK(11, 0) << QCA8K_EGREES_VLAN_PORT_SHIFT(_i))
  #define QCA8K_EGREES_VLAN_PORT(_i, x)			((x) << QCA8K_EGREES_VLAN_PORT_SHIFT(_i))
  #define QCA8K_EGRESS_VLAN(x)				(0x0c70 + (4 * (x / 2)))
@@ -345,7 +351,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  
  /* L3 registers */
  #define QCA8K_HROUTER_CONTROL				0xe00
-@@ -470,6 +492,7 @@ struct qca8k_priv {
+@@ -469,6 +491,7 @@
  	struct qca8k_pcs pcs_port_0;
  	struct qca8k_pcs pcs_port_6;
  	const struct qca8k_match_data *info;
@@ -353,7 +359,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  	struct qca8k_led ports_led[QCA8K_LED_COUNT];
  };
  
-@@ -511,6 +534,8 @@ int qca8k_read_switch_id(struct qca8k_pr
+@@ -510,6 +533,8 @@
  int qca8k_read(struct qca8k_priv *priv, u32 reg, u32 *val);
  int qca8k_write(struct qca8k_priv *priv, u32 reg, u32 val);
  int qca8k_rmw(struct qca8k_priv *priv, u32 reg, u32 mask, u32 write_val);
@@ -374,20 +380,25 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
   * Only 7 bridges can be enumerated.
 --- a/include/net/dsa.h
 +++ b/include/net/dsa.h
-@@ -55,2 +55,3 @@
+@@ -55,6 +55,7 @@
  #define DSA_TAG_PROTO_LAN937X_VALUE		27
  #define DSA_TAG_PROTO_VSC73XX_8021Q_VALUE	28
+ #define DSA_TAG_PROTO_BRCM_LEGACY_FCS_VALUE	29
 +#define DSA_TAG_PROTO_QCA_8021Q_VALUE		37
-
-@@ -86,3 +87,4 @@
+ 
+ enum dsa_tag_protocol {
+ 	DSA_TAG_PROTO_NONE		= DSA_TAG_PROTO_NONE_VALUE,
+@@ -87,6 +88,7 @@
+ 	DSA_TAG_PROTO_RZN1_A5PSW	= DSA_TAG_PROTO_RZN1_A5PSW_VALUE,
  	DSA_TAG_PROTO_LAN937X		= DSA_TAG_PROTO_LAN937X_VALUE,
  	DSA_TAG_PROTO_VSC73XX_8021Q	= DSA_TAG_PROTO_VSC73XX_8021Q_VALUE,
 +	DSA_TAG_PROTO_QCA_8021Q		= DSA_TAG_PROTO_QCA_8021Q_VALUE,
  };
-
+ 
+ struct dsa_switch;
 --- a/net/dsa/Makefile
 +++ b/net/dsa/Makefile
-@@ -34,6 +34,7 @@ obj-$(CONFIG_NET_DSA_TAG_NONE) += tag_no
+@@ -32,6 +32,7 @@
  obj-$(CONFIG_NET_DSA_TAG_OCELOT) += tag_ocelot.o
  obj-$(CONFIG_NET_DSA_TAG_OCELOT_8021Q) += tag_ocelot_8021q.o
  obj-$(CONFIG_NET_DSA_TAG_QCA) += tag_qca.o
@@ -397,7 +408,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  obj-$(CONFIG_NET_DSA_TAG_RZN1_A5PSW) += tag_rzn1_a5psw.o
 --- /dev/null
 +++ b/net/dsa/tag_qca_8021q.c
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,80 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/* Copyright (c) 2026 OpenWrt porting team */
 +
@@ -437,9 +448,13 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
 +		tci = skb_vlan_tag_get(skb);
 +		__vlan_hwaccel_clear_tag(skb);
 +	} else {
++		int ret;
++
 +		skb_push_rcsum(skb, ETH_HLEN);
-+		__skb_vlan_pop(skb, &tci);
++		ret = __skb_vlan_pop(skb, &tci);
 +		skb_pull_rcsum(skb, ETH_HLEN);
++		if (ret)
++			return NULL;
 +	}
 +
 +	vid = tci & VLAN_VID_MASK;
