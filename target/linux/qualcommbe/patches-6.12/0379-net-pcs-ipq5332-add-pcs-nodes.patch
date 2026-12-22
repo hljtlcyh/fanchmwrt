@@ -30,7 +30,7 @@ Describe the two IPQ5332 PCS instances and their NSSCC MII clock inputs.
 +#include <dt-bindings/clock/qcom,ipq5332-nsscc.h>
  #include <dt-bindings/net/qcom,ipq9574-pcs.h>
  #include <dt-bindings/interconnect/qcom,ipq5332.h>
-@@ -389,1 +390,41 @@
+@@ -362,1 +362,41 @@
 +		pcs0: ethernet-pcs@7a00000 {
 +			compatible = "qcom,ipq5332-pcs";
 +			reg = <0x7a00000 0x10000>;
