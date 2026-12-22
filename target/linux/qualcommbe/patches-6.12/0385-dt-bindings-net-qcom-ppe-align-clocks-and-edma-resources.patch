@@ -96,15 +96,7 @@ and reduced interrupt topology.
 +      - reset-names
        - interrupts
        - interrupt-names
-@@ -177,9 +199,9 @@
- required:
-   - compatible
-   - reg
-   - clocks
-   - clock-names
-   - resets
-   - interconnects
-   - interconnect-names
+@@ -177,1 +199,1 @@
 -  - ethernet-dma
 +  - edma
 @@ -231,1 +253,94 @@
