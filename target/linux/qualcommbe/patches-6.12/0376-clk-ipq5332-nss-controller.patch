@@ -40,7 +40,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  		sleep_clk: sleep-clk {
  			compatible = "fixed-clock";
  			#clock-cells = <0>;
-@@ -218,6 +230,23 @@
+@@ -218,6 +230,22 @@
  				 <0>;
  		};
  
