@@ -21,10 +21,10 @@ outputs in the order required by the NSSCC RCG parent table.
 -				 <0>,
 -				 <0>,
 -				 <&xo_board>;
-+				 <&pcs0 PCS_RX_CLK>,
 +				 <&pcs0 PCS_TX_CLK>,
-+				 <&pcs1 PCS_RX_CLK>,
++				 <&pcs0 PCS_RX_CLK>,
 +				 <&pcs1 PCS_TX_CLK>,
++				 <&pcs1 PCS_RX_CLK>,
 +				 <&xo_board>,
 +				 <&gcc GCC_NSSNOC_NSSCC_CLK>,
 +				 <&gcc GCC_NSSNOC_SNOC_CLK>,
@@ -33,9 +33,9 @@ outputs in the order required by the NSSCC RCG parent table.
 +				 <&gcc GCC_SNOC_NSSNOC_1_CLK>,
 +				 <&gcc GCC_IM_SLEEP_CLK>;
 +			clock-names = "cmn_pll_nss_200m_clk", "cmn_pll_nss_300m_clk",
-+				      "gcc_gpll0_out_aux", "uniphy0_nss_rx_clk",
-+				      "uniphy0_nss_tx_clk", "uniphy1_nss_rx_clk",
-+				      "uniphy1_nss_tx_clk", "xo_board_clk",
++				      "gcc_gpll0_out_aux", "uniphy0_nss_tx_clk",
++				      "uniphy0_nss_rx_clk", "uniphy1_nss_tx_clk",
++				      "uniphy1_nss_rx_clk", "xo_board_clk",
 +				      "gcc_nssnoc_nsscc_clk", "gcc_nssnoc_snoc_clk",
 +				      "gcc_nssnoc_snoc_1_clk", "gcc_snoc_nssnoc_clk",
 +				      "gcc_snoc_nssnoc_1_clk", "gcc_im_sleep_clk";
