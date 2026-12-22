@@ -1,0 +1,23 @@
+From: OpenAI <noreply@openai.com>
+Subject: [PATCH] dt-bindings: net: qcom,ipq4019-mdio: add IPQ5332 variant
+
+IPQ5332 uses the IPQ4019-compatible MDIO controller but supplies its
+GCC MDIO AHB clock. Describe the SoC-specific compatible with the
+IPQ4019 fallback and require the clock for this variant.
+
+--- a/Documentation/devicetree/bindings/net/qcom,ipq4019-mdio.yaml
++++ b/Documentation/devicetree/bindings/net/qcom,ipq4019-mdio.yaml
+@@ -23,3 +23,4 @@
+               - qcom,ipq6018-mdio
+               - qcom,ipq8074-mdio
+               - qcom,ipq9574-mdio
++              - qcom,ipq5332-mdio
+           - const: qcom,ipq4019-mdio
+@@ -80,4 +81,5 @@
+               - qcom,ipq5018-mdio
+               - qcom,ipq6018-mdio
+               - qcom,ipq8074-mdio
+               - qcom,ipq9574-mdio
++              - qcom,ipq5332-mdio
+     then:
+       required:
