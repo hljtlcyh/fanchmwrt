@@ -53,7 +53,7 @@ and preserve the existing IPQ9574 behavior.
 +	if (!port_cfg.flow_control)
 +		return regmap_clear_bits(ppe_dev->regmap, reg, PPE_BM_PORT_FC_MODE_EN);
  	return regmap_set_bits(ppe_dev->regmap, reg, PPE_BM_PORT_FC_MODE_EN);
-@@ -228,3 +237,4 @@ static const struct ppe_bm_port_config ipq5332_ppe_bm_port_config[] = {
+@@ -228,2 +237,3 @@ static const struct ppe_bm_port_config ipq5332_ppe_bm_port_config[] = {
  		.port_id_start = 0, .port_id_end = 7,
  		.dynamic = true,
 +		.flow_control = true,
