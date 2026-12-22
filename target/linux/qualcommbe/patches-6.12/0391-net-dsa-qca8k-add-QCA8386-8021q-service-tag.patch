@@ -24,10 +24,9 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
        - seville
 --- a/drivers/net/dsa/qca/qca8k-8xxx.c
 +++ b/drivers/net/dsa/qca/qca8k-8xxx.c
-@@ -1892,3 +1892,49 @@ qca8k_get_tag_protocol(struct dsa_switch
+@@ -1892,2 +1892,48 @@ qca8k_get_tag_protocol(struct dsa_switch
  	return DSA_TAG_PROTO_QCA;
  }
- 
 +static int qca8k_change_tag_protocol(struct dsa_switch *ds,
 +				     enum dsa_tag_protocol proto)
 +{
