@@ -45,10 +45,6 @@
 		};
 	};
 
-	/* Button GPIO mapping is intentionally not enabled until verified. */
-	keys {
-		status = "disabled";
-	};
 };
 
 /*
