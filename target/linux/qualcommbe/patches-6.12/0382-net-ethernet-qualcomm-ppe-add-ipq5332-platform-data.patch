@@ -14,7 +14,7 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
 
 --- a/drivers/net/ethernet/qualcomm/ppe/ppe.c
 +++ b/drivers/net/ethernet/qualcomm/ppe/ppe.c
-@@ -26,6 +26,46 @@ struct ppe_plat_data {
+@@ -26,5 +26,15 @@ struct ppe_plat_data {
  	unsigned int num_icc, num_ports;
  };
  
@@ -30,7 +30,7 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
 +
  /* IPQ9574 interconnect paths. Zero bandwidths use the PPE clock rate. */
  static const struct icc_bulk_data ipq9574_icc_data[] = {
-@@ -65,6 +105,14 @@ static const struct icc_bulk_data ipq9574_icc_data[] = {
+@@ -65,4 +105,12 @@ static const struct icc_bulk_data ipq9574_icc_data[] = {
  	},
  };
  
@@ -43,7 +43,7 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
 +};
 +
  static const struct ppe_plat_data ipq9574_ppe_data = {
-@@ -237,6 +285,7 @@ static void qcom_ppe_remove(struct platform_device *pdev)
+@@ -237,7 +285,8 @@ static void qcom_ppe_remove(struct platform_device *pdev)
  }
  
  static const struct of_device_id qcom_ppe_of_match[] = {
@@ -54,7 +54,7 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
  MODULE_DEVICE_TABLE(of, qcom_ppe_of_match);
 --- a/drivers/net/ethernet/qualcomm/ppe/ppe_config.c
 +++ b/drivers/net/ethernet/qualcomm/ppe/ppe_config.c
-@@ -174,6 +174,9 @@ struct ppe_port_schedule_resource {
+@@ -174,4 +174,7 @@ struct ppe_port_schedule_resource {
   */
  static const int ipq9574_ppe_bm_group_config = 1550;
 +/* IPQ5332 BM group0 shared buffer limit. */
@@ -62,7 +62,7 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
 +
  
  /* The buffer configurations per PPE port. There are 15 BM ports and
-@@ -230,6 +233,29 @@ static const struct ppe_bm_port_config ipq9574_ppe_bm_port_config[] = {
+@@ -230,4 +233,20 @@ static const struct ppe_bm_port_config ipq9574_ppe_bm_port_config[] = {
  	},
  };
 +
@@ -83,7 +83,7 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
 +};
  
  /* QM fetches the packet from PPE buffer management for transmitting the
-@@ -240,6 +266,9 @@ static const struct ppe_bm_port_config ipq9574_ppe_bm_port_config[] = {
+@@ -240,4 +266,7 @@ static const struct ppe_bm_port_config ipq9574_ppe_bm_port_config[] = {
   */
  static const int ipq9574_ppe_qm_group_config = 2000;
 +/* IPQ5332 QM group0 buffer limit. */
@@ -91,7 +91,7 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
 +
  
  /* Default QM settings for unicast and multicast queues for IPQ9754. */
-@@ -264,6 +293,25 @@ static const struct ppe_qm_queue_config ipq9574_ppe_qm_queue_config[] = {
+@@ -264,4 +293,18 @@ static const struct ppe_qm_queue_config ipq9574_ppe_qm_queue_config[] = {
  	},
  };
 +
@@ -110,7 +110,7 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
 +};
  
  /* PPE scheduler configuration for BM includes multiple entries. Each entry
-@@ -372,6 +420,42 @@ static const struct ppe_scheduler_bm_config ipq9574_ppe_sch_bm_config[] = {
+@@ -372,4 +420,40 @@ static const struct ppe_scheduler_bm_config ipq9574_ppe_sch_bm_config[] = {
  	{true, PPE_SCH_EGRESS,  7, false, 0},
  };
 +
@@ -151,7 +151,7 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
 +};
  
  /* PPE scheduler configuration for QM includes multiple entries. Each entry
-@@ -439,6 +523,19 @@ static const struct ppe_scheduler_qm_config ipq9574_ppe_sch_qm_config[] = {
+@@ -439,4 +523,18 @@ static const struct ppe_scheduler_qm_config ipq9574_ppe_sch_qm_config[] = {
  	{0x98, 6, 5, true, 2},
  };
 +
@@ -170,7 +170,7 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
 +};
  
  static const struct ppe_scheduler_port_config ppe_port_sch_config[] = {
-@@ -949,6 +1046,19 @@ static const struct ppe_port_schedule_resource ppe_scheduler_res[] = {
+@@ -949,4 +1046,17 @@ static const struct ppe_port_schedule_resource ppe_scheduler_res[] = {
  	},
  };
  
@@ -190,7 +190,7 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
  const struct ppe_soc_config ipq9574_soc_config = {
 --- a/drivers/net/ethernet/qualcomm/ppe/ppe_config.h
 +++ b/drivers/net/ethernet/qualcomm/ppe/ppe_config.h
-@@ -316,6 +316,7 @@ struct ppe_soc_config {
+@@ -316,4 +316,5 @@ struct ppe_soc_config {
  	unsigned int sch_qm_config_cnt;
  };
  
@@ -198,7 +198,7 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
  extern const struct ppe_soc_config ipq9574_soc_config;
 --- a/Documentation/networking/device_drivers/ethernet/qualcomm/ppe/ppe.rst
 +++ b/Documentation/networking/device_drivers/ethernet/qualcomm/ppe/ppe.rst
-@@ -96,6 +96,10 @@ The port wrapper provides connections from the 6 GMAC/XGMACS to UNIPHY (PCS) sup
+@@ -96,5 +96,9 @@ The port wrapper provides connections from the 6 GMAC/XGMACS to UNIPHY (PCS) sup
  various modes such as SGMII/QSGMII/PSGMII/USXGMII/10G-BASER. There are 3 UNIPHY (PCS)
  instances supported on the IPQ9574.
  
@@ -217,7 +217,7 @@ qca-ssdk initialization data, as documented in the upstream PPE series.
  - EDMA (Ethernet DMA)
      The Ethernet DMA is used to transmit and receive Ethernet packets between the PPE
      ports and the ARM cores.
-@@ -164,8 +170,9 @@ CPU code counters and queue counters.
+@@ -164,6 +170,7 @@ CPU code counters and queue counters.
  PPE Driver Supported SoCs
  =========================
  
