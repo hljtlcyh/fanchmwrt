@@ -108,7 +108,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  #include <linux/phylink.h>
  #include <linux/gpio/consumer.h>
  #include <linux/etherdevice.h>
-@@ -2161,6 +2163,78 @@ static void qca8k_setup_hol_fixup(struct
+@@ -2161,6 +2163,80 @@ static void qca8k_setup_hol_fixup(struct
  			   mask);
  }
  
@@ -124,7 +124,8 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
 +	reset_count = of_count_phandle_with_args(priv->dev->of_node,
 +						 "resets", "#reset-cells");
 +	if (reset_count == -ENOENT)
-+		return 0;
++		return dev_err_probe(priv->dev, -EINVAL,
++				     "missing QCA8386 switch resets\n");
 +	if (reset_count < 0)
 +		return dev_err_probe(priv->dev, reset_count,
 +				     "failed to count switch resets\n");
@@ -187,7 +188,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  static int
  qca8k_setup(struct dsa_switch *ds)
  {
-@@ -2169,6 +2243,12 @@ qca8k_setup(struct dsa_switch *ds)
+@@ -2169,6 +2245,12 @@ qca8k_setup(struct dsa_switch *ds)
  	struct qca8k_priv *priv = ds->priv;
  	struct dsa_port *dp;
  	int cpu_port, ret;
