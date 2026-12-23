@@ -157,7 +157,7 @@ outputs in the order required by the NSSCC RCG parent table.
 +		goto err_put_rpm;
 +	}
 +
-+	ret = qcom_cc_really_probe(pdev, &nss_cc_ipq5332_desc, regmap);
++	ret = qcom_cc_really_probe(dev, &nss_cc_ipq5332_desc, regmap);
 +	if (ret)
 +		goto err_put_rpm;
 +
