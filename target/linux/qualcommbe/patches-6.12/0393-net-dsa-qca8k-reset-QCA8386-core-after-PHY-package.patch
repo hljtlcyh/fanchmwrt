@@ -113,18 +113,33 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  
 +static int qca8k_qca8386_reset(struct qca8k_priv *priv)
 +{
-+	struct reset_control *resets;
++	struct reset_control *resets[13];
 +	struct device_node *phy_np;
 +	struct phy_device *phydev;
 +	struct dsa_port *dp;
-+	int ret;
++	int reset_count, i, ret;
 +
-+	resets = devm_reset_control_array_get_optional_exclusive(priv->dev);
-+	if (IS_ERR(resets))
-+		return dev_err_probe(priv->dev, PTR_ERR(resets),
-+				     "failed to get switch resets\n");
-+	if (!resets)
++	reset_count = of_count_phandle_with_args(priv->dev->of_node,
++						 "resets", "#reset-cells");
++	if (reset_count == -ENOENT)
 +		return 0;
++	if (reset_count < 0)
++		return dev_err_probe(priv->dev, reset_count,
++				     "failed to count switch resets\\n");
++	if (reset_count != ARRAY_SIZE(resets))
++		return dev_err_probe(priv->dev, -EINVAL,
++				     "expected 13 switch resets, got %d\\n",
++				     reset_count);
++
++	/* Acquire every reset before changing hardware, so a missing reset
++	 * cannot leave the switch only partially reset.
++	 */
++	for (i = 0; i < ARRAY_SIZE(resets); i++) {
++		resets[i] = devm_reset_control_get_exclusive_by_index(priv->dev, i);
++		if (IS_ERR(resets[i]))
++			return dev_err_probe(priv->dev, PTR_ERR(resets[i]),
++					     "failed to get switch reset %d\\n", i);
++	}
 +
 +	/* The first integrated PHY initializes the shared SRAM timing, PCS1
 +	 * and clocks. Resetting the core before that sequence leaves its QM
@@ -146,17 +161,19 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
 +		put_device(&phydev->mdio.dev);
 +		if (ret)
 +			return dev_err_probe(priv->dev, ret,
-+					     "failed to initialize switch PHY package\n");
++					     "failed to initialize switch PHY package\\n");
 +		break;
 +	}
 +
-+	/* The ordered array pulses the core, then MAC0-5 TX/RX, before any
-+	 * DSA header, forwarding or MIB configuration is written.
++	/* Trigger each reset individually: reset-array APIs do not promise
++	 * ordering. DTS indices are core, then MAC0-5 TX/RX in that order.
 +	 */
-+	ret = reset_control_reset(resets);
-+	if (ret)
-+		return dev_err_probe(priv->dev, ret,
-+				     "failed to reset switch core\n");
++	for (i = 0; i < ARRAY_SIZE(resets); i++) {
++		ret = reset_control_reset(resets[i]);
++		if (ret)
++			return dev_err_probe(priv->dev, ret,
++					     "failed to reset switch block %d\\n", i);
++	}
 +
 +	return 0;
 +}
