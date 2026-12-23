@@ -107,7 +107,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  #include <linux/phylink.h>
  #include <linux/gpio/consumer.h>
  #include <linux/etherdevice.h>
-@@ -2161,6 +2162,56 @@ static void qca8k_setup_hol_fixup(struct
+@@ -2161,6 +2162,73 @@ static void qca8k_setup_hol_fixup(struct
  			   mask);
  }
  
@@ -125,10 +125,10 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
 +		return 0;
 +	if (reset_count < 0)
 +		return dev_err_probe(priv->dev, reset_count,
-+				     "failed to count switch resets\\n");
++				     "failed to count switch resets\n");
 +	if (reset_count != ARRAY_SIZE(resets))
 +		return dev_err_probe(priv->dev, -EINVAL,
-+				     "expected 13 switch resets, got %d\\n",
++				     "expected 13 switch resets, got %d\n",
 +				     reset_count);
 +
 +	/* Acquire every reset before changing hardware, so a missing reset
@@ -138,7 +138,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
 +		resets[i] = devm_reset_control_get_exclusive_by_index(priv->dev, i);
 +		if (IS_ERR(resets[i]))
 +			return dev_err_probe(priv->dev, PTR_ERR(resets[i]),
-+					     "failed to get switch reset %d\\n", i);
++					     "failed to get switch reset %d\n", i);
 +	}
 +
 +	/* The first integrated PHY initializes the shared SRAM timing, PCS1
@@ -161,7 +161,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
 +		put_device(&phydev->mdio.dev);
 +		if (ret)
 +			return dev_err_probe(priv->dev, ret,
-+					     "failed to initialize switch PHY package\\n");
++					     "failed to initialize switch PHY package\n");
 +		break;
 +	}
 +
@@ -172,7 +172,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
 +		ret = reset_control_reset(resets[i]);
 +		if (ret)
 +			return dev_err_probe(priv->dev, ret,
-+					     "failed to reset switch block %d\\n", i);
++					     "failed to reset switch block %d\n", i);
 +	}
 +
 +	return 0;
