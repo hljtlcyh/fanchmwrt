@@ -4,6 +4,7 @@ DEFAULT_PACKAGES += kmod-dsa-qca8k
 
 define Target/Description
 	Build firmware components for Qualcomm Atheros IPQ53xx based boards.
-	JDCloud ZhaoYun BE6500 board image is intentionally not enabled until
-	the board DTS, QCA8386 switch path, and image layout are validated.
+	JDCloud ZhaoYun BE6500 supports an experimental RAM-only test image.
+	Installation and upgrade images remain disabled until the boot and
+	storage layouts and hardware are validated.
 endef
