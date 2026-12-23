@@ -2,8 +2,9 @@ From: ViKing <viking.yfy@qq.com>
 Date: Fri, 06 Nov 2026 02:37:13 +0800
 Subject: [PATCH] net: dsa: add Qualcomm four-byte header tag (Linux 6.12)
 
-Port the QSDK 6.6 qca_4b transport needed by MPPE Atheros-header
-virtual ports.
+Port the QSDK 6.6 qca_4b software transport. Use the version 2 port
+bitmap for both tag lengths; the version 3 destination ID requires the
+HOLB flow-control channel setup that is not implemented here.
 
 Keep it separate from the legacy two-byte and VLAN-based protocols.
 Disable checksum offload while the four-byte header is present.
@@ -41,25 +42,16 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  	default:
 --- a/include/linux/dsa/tag_qca.h
 +++ b/include/linux/dsa/tag_qca.h
-@@ -9,7 +9,10 @@ struct dsa_switch;
+@@ -9,7 +9,9 @@
  struct sk_buff;
  
  #define QCA_HDR_LEN	2
 +#define QCA_4B_HDR_LEN	4
  #define QCA_HDR_VERSION	0x2
-+#define QCA_HDR_VERSION3	0x3
 +#define QCA_HDR_TYPE_VALUE	0xaaaa
  
  #define QCA_HDR_RECV_VERSION		GENMASK(15, 14)
  #define QCA_HDR_RECV_PRIORITY		GENMASK(13, 11)
-@@ -27,6 +30,7 @@ struct sk_buff;
- #define QCA_HDR_XMIT_CONTROL		GENMASK(10, 8)
- #define QCA_HDR_XMIT_FROM_CPU		BIT(7)
- #define QCA_HDR_XMIT_DP_BIT		GENMASK(6, 0)
-+#define QCA_HDR_XMIT_DP_ID		GENMASK(2, 0)
- 
- /* Packet type for xmit */
- #define QCA_HDR_XMIT_TYPE_NORMAL	0x0
 --- a/include/net/dsa.h
 +++ b/include/net/dsa.h
 @@ -56,6 +56,7 @@
@@ -80,7 +72,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  struct dsa_switch;
 --- a/net/dsa/tag_qca.c
 +++ b/net/dsa/tag_qca.c
-@@ -11,29 +11,54 @@
+@@ -11,19 +11,28 @@
  #include "tag.h"
  
  #define QCA_NAME "qca"
@@ -103,24 +95,17 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  	phdr = dsa_etype_header_pos_tx(skb);
  
 -	/* Set the version field, and set destination port information */
--	hdr = FIELD_PREP(QCA_HDR_XMIT_VERSION, QCA_HDR_VERSION);
 +	if (hdr_len == QCA_4B_HDR_LEN)
 +		*phdr++ = htons(QCA_HDR_TYPE_VALUE);
 +
-+	/* Version 3 selects one destination port. The legacy two-byte
-+	 * header carries a destination port bitmap instead.
++	/* Both software tag formats use version 2 and a port bitmap.
++	 * Version 3 is for the HOLB flow-control channel configuration,
++	 * which this driver does not implement.
 +	 */
-+	if (hdr_len == QCA_4B_HDR_LEN)
-+		hdr = FIELD_PREP(QCA_HDR_XMIT_VERSION, QCA_HDR_VERSION3) |
-+		      FIELD_PREP(QCA_HDR_XMIT_DP_ID, dp->index);
-+	else
-+		hdr = FIELD_PREP(QCA_HDR_XMIT_VERSION, QCA_HDR_VERSION) |
-+		      FIELD_PREP(QCA_HDR_XMIT_DP_BIT, BIT(dp->index));
+ 	hdr = FIELD_PREP(QCA_HDR_XMIT_VERSION, QCA_HDR_VERSION);
  	hdr |= QCA_HDR_XMIT_FROM_CPU;
--	hdr |= FIELD_PREP(QCA_HDR_XMIT_DP_BIT, BIT(dp->index));
- 
- 	*phdr = htons(hdr);
- 
+ 	hdr |= FIELD_PREP(QCA_HDR_XMIT_DP_BIT, BIT(dp->index));
+@@ -33,7 +42,20 @@
  	return skb;
  }
  
@@ -142,7 +127,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  {
  	struct qca_tagger_data *tagger_data;
  	struct dsa_port *dp = dev->dsa_ptr;
-@@ -43,14 +68,20 @@ static struct sk_buff *qca_tag_rcv(struc
+@@ -43,14 +65,20 @@
  	int port;
  	u16 hdr;
  
@@ -165,7 +150,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  	hdr = ntohs(*phdr);
  
  	/* Make sure the version is correct */
-@@ -83,12 +114,23 @@ static struct sk_buff *qca_tag_rcv(struc
+@@ -83,10 +111,21 @@
  		return NULL;
  
  	/* Remove QCA tag and recalculate checksum */
@@ -175,8 +160,8 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
 +	dsa_strip_etype_header(skb, hdr_len);
  
  	return skb;
- }
- 
++}
++
 +static struct sk_buff *qca_tag_rcv(struct sk_buff *skb, struct net_device *dev)
 +{
 +	return qca_tag_rcv_common(skb, dev, QCA_HDR_LEN);
@@ -186,12 +171,10 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
 +				      struct net_device *dev)
 +{
 +	return qca_tag_rcv_common(skb, dev, QCA_4B_HDR_LEN);
-+}
-+
+ }
+ 
  static int qca_tag_connect(struct dsa_switch *ds)
- {
- 	struct qca_tagger_data *tagger_data;
-@@ -123,4 +165,25 @@ MODULE_DESCRIPTION("DSA tag driver for Q
+@@ -123,4 +162,25 @@
  MODULE_LICENSE("GPL");
  MODULE_ALIAS_DSA_TAG_DRIVER(DSA_TAG_PROTO_QCA, QCA_NAME);
  
