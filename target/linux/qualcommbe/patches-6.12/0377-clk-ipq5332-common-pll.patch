@@ -25,13 +25,17 @@ the verified Wi-Fi reference clock and enables it.
 
 --- a/arch/arm64/boot/dts/qcom/ipq5332.dtsi
 +++ b/arch/arm64/boot/dts/qcom/ipq5332.dtsi
-@@ -8,4 +8,5 @@
+@@ -6,6 +6,7 @@
+  */
+ 
  #include <dt-bindings/clock/qcom,apss-ipq.h>
 +#include <dt-bindings/clock/qcom,ipq5332-cmn-pll.h>
  #include <dt-bindings/clock/qcom,ipq5332-gcc.h>
  #include <dt-bindings/interconnect/qcom,ipq5332.h>
  #include <dt-bindings/interrupt-controller/arm-gic.h>
-@@ -18,23 +19,36 @@
+@@ -16,6 +17,14 @@
+ 	#size-cells = <2>;
+ 
  	clocks {
 +		ref_48mhz_clk: ref-48mhz-clk {
 +			compatible = "fixed-factor-clock";
@@ -44,21 +48,7 @@ the verified Wi-Fi reference clock and enables it.
  		cmn_pll_nss_200m_clk: cmn-pll-nss-200m-clk {
  			compatible = "fixed-clock";
  			clock-frequency = <200000000>;
- 			#clock-cells = <0>;
- 		};
- 
- 		cmn_pll_nss_300m_clk: cmn-pll-nss-300m-clk {
- 			compatible = "fixed-clock";
- 			clock-frequency = <300000000>;
- 			#clock-cells = <0>;
- 		};
- 
- 		sleep_clk: sleep-clk {
- 			compatible = "fixed-clock";
- 			#clock-cells = <0>;
- 		};
- 
- 		xo_board: xo-board-clk {
+@@ -37,6 +46,11 @@
  			compatible = "fixed-clock";
  			#clock-cells = <0>;
  		};
@@ -68,9 +58,9 @@ the verified Wi-Fi reference clock and enables it.
 +			#clock-cells = <0>;
 +		};
  	};
-@@ -229,8 +243,21 @@
- 			#clock-cells = <1>;
- 			#reset-cells = <1>;
+ 
+ 	cpus {
+@@ -245,6 +259,19 @@
  			#interconnect-cells = <1>;
  		};
  
@@ -90,7 +80,6 @@ the verified Wi-Fi reference clock and enables it.
  		tcsr_mutex: hwlock@1905000 {
  			compatible = "qcom,tcsr-mutex";
  			reg = <0x01905000 0x20000>;
-
 --- a/drivers/clk/qcom/ipq-cmn-pll.c
 +++ b/drivers/clk/qcom/ipq-cmn-pll.c
 @@ -8,4 +8,5 @@
