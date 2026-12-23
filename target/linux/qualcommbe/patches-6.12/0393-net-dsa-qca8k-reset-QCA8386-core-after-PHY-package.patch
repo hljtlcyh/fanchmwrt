@@ -188,10 +188,8 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  static int
  qca8k_setup(struct dsa_switch *ds)
  {
-@@ -2146,3 +2221,8 @@ qca8k_setup(struct dsa_switch *ds)
- 	int cpu_port, ret;
+@@ -2147,1 +2222,6 @@ qca8k_setup(struct dsa_switch *ds)
  	u32 mask;
- 
 +	if (qca8k_is_qca8386(priv)) {
 +		ret = qca8k_qca8386_reset(priv);
 +		if (ret)
