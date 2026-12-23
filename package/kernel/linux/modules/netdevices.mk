@@ -756,7 +756,8 @@ define KernelPackage/dsa-qca8k
 	CONFIG_NET_DSA_TAG_QCA
   FILES:= \
 	$(LINUX_DIR)/drivers/net/dsa/qca/qca8k.ko \
-	$(LINUX_DIR)/net/dsa/tag_qca.ko
+	$(LINUX_DIR)/net/dsa/tag_qca.ko \
+	$(if $(CONFIG_TARGET_qualcommbe),$(LINUX_DIR)/net/dsa/tag_qca_8021q.ko)
   AUTOLOAD:=$(call AutoLoad,42,qca8k,1)
 endef
 

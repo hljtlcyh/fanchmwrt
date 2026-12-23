@@ -19,6 +19,7 @@ on:
       - 'target/linux/**'
     branches-ignore:
       - master
+      - be6500-dev
 
 permissions:
   contents: read

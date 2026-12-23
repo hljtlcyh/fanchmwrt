@@ -1,6 +1,6 @@
 SUBTARGET:=ipq53xx
 BOARDNAME:=Qualcomm Atheros IPQ53xx
-DEFAULT_PACKAGES +=
+DEFAULT_PACKAGES += kmod-dsa-qca8k
 
 define Target/Description
 	Build firmware components for Qualcomm Atheros IPQ53xx based boards.

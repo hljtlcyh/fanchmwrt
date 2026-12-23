@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR BSD-3-Clause)
+/*
+ * JDCloud ZhaoYun BE6500 — Linux 6.12 Ethernet bring-up candidate.
+ * UART/eMMC baseline is retained; Ethernet topology is not boot-validated.
+ * Wi-Fi, USB and flash image definitions are deliberately not enabled.
+ */
+
+/dts-v1/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include "ipq5332.dtsi"
+#include "ipq5332-jdcloud-be6500-qca8386.dtsi"
+
+/ {
+	model = "JDCloud ZhaoYun BE6500";
+	compatible = "jdcloud,be6500", "qcom,ipq5332";
+
+	aliases {
+		serial0 = &blsp1_uart0;
+		mmc0 = &sdhc;
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+	};
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0x0 0x40000000 0x0 0x40000000>;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+		pinctrl-0 = <&jd_led_pins>;
+		pinctrl-names = "default";
+
+		led-red {
+			label = "led_red";
+			gpios = <&tlmm 24 GPIO_ACTIVE_HIGH>;
+			default-state = "keep";
+		};
+		led-green {
+			label = "led_green";
+			gpios = <&tlmm 33 GPIO_ACTIVE_HIGH>;
+			default-state = "keep";
+		};
+		led-blue {
+			label = "led_blue";
+			gpios = <&tlmm 49 GPIO_ACTIVE_HIGH>;
+			default-state = "keep";
+		};
+	};
+};
+
+&sleep_clk {
+	clock-frequency = <32000>;
+};
+
+&xo_board {
+	clock-frequency = <24000000>;
+};
+
+&xo_clk {
+	clock-frequency = <24000000>;
+};
+
+&ref_48mhz_clk {
+	clock-div = <1>;
+	clock-mult = <2>;
+};
+
+&cmn_pll {
+	status = "okay";
+};
+
+&pcs0 {
+	status = "okay";
+};
+
+&pcs1 {
+	status = "okay";
+};
+
+/*
+ * The existing BE6500 Ethernet candidate routes PHY4 to PPE port2 (WAN).
+ * This wiring still needs real-hardware validation. Only PHY1-3
+ * are user ports on the QCA8386 DSA switch. This differs from RE-CS-06,
+ * where all four PHYs are attached to switch ports.
+ */
+&mdio {
+	status = "okay";
+};
+
+&qca8386 {
+	ports {
+		port@1 {
+			label = "lan1";
+		};
+
+		port@2 {
+			label = "lan2";
+		};
+
+		port@3 {
+			label = "lan3";
+		};
+
+		port@4 {
+			status = "disabled";
+			/delete-property/ label;
+			/delete-property/ phy-mode;
+			/delete-property/ phy-handle;
+		};
+	};
+};
+
+&qcom_ppe {
+	ethernet-ports {
+		port@2 {
+			reg = <2>;
+			label = "wan";
+			phy-mode = "sgmii";
+			managed = "in-band-status";
+			pcs-handle = <&pcs1_ch0>;
+			phy-handle = <&qca8386_phy4>;
+			clocks = <&nsscc NSS_CC_PORT2_MAC_CLK>,
+				 <&nsscc NSS_CC_PORT2_RX_CLK>,
+				 <&nsscc NSS_CC_PORT2_TX_CLK>;
+			clock-names = "mac", "rx", "tx";
+			resets = <&nsscc NSS_CC_PORT2_MAC_CLK_ARES>,
+				 <&nsscc NSS_CC_PORT2_RX_CLK_ARES>,
+				 <&nsscc NSS_CC_PORT2_TX_CLK_ARES>;
+			reset-names = "mac", "rx", "tx";
+		};
+	};
+};
+
+&blsp1_uart0 {
+	pinctrl-0 = <&serial_0_pins>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&sdhc {
+	bus-width = <4>;
+	max-frequency = <192000000>;
+	mmc-ddr-1_8v;
+	mmc-hs200-1_8v;
+	non-removable;
+	pinctrl-0 = <&jd_emmc_pins>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&tlmm {
+	jd_emmc_pins: emmc-state {
+		clk-pins {
+			pins = "gpio13";
+			function = "sdc_clk";
+			drive-strength = <8>;
+			bias-disable;
+		};
+		cmd-pins {
+			pins = "gpio12";
+			function = "sdc_cmd";
+			drive-strength = <8>;
+			bias-pull-up;
+		};
+		data-pins {
+			pins = "gpio8", "gpio9", "gpio10", "gpio11";
+			function = "sdc_data";
+			drive-strength = <8>;
+			bias-pull-up;
+		};
+	};
+	jd_led_pins: leds-state {
+		pins = "gpio24", "gpio33", "gpio49";
+		function = "gpio";
+		drive-strength = <8>;
+		bias-pull-down;
+	};
+};
