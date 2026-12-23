@@ -108,7 +108,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  #include <linux/phylink.h>
  #include <linux/gpio/consumer.h>
  #include <linux/etherdevice.h>
-@@ -2161,6 +2162,73 @@ static void qca8k_setup_hol_fixup(struct
+@@ -2161,6 +2162,76 @@ static void qca8k_setup_hol_fixup(struct
  			   mask);
  }
  
@@ -118,6 +118,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
 +	struct device_node *phy_np;
 +	struct phy_device *phydev;
 +	struct dsa_port *dp;
++	bool phy_initialized = false;
 +	int reset_count, i, ret;
 +
 +	reset_count = of_count_phandle_with_args(priv->dev->of_node,
@@ -163,8 +164,12 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
 +		if (ret)
 +			return dev_err_probe(priv->dev, ret,
 +					     "failed to initialize switch PHY package\n");
++		phy_initialized = true;
 +		break;
 +	}
++	if (!phy_initialized)
++		return dev_err_probe(priv->dev, -ENODEV,
++				     "no initialized user PHY found for switch package\n");
 +
 +	/* Trigger each reset individually: reset-array APIs do not promise
 +	 * ordering. DTS indices are core, then MAC0-5 TX/RX in that order.
