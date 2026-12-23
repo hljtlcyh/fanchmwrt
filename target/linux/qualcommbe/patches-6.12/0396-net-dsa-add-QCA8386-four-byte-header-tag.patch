@@ -62,16 +62,22 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  #define QCA_HDR_XMIT_TYPE_NORMAL	0x0
 --- a/include/net/dsa.h
 +++ b/include/net/dsa.h
-@@ -58,1 +58,2 @@
+@@ -56,6 +56,7 @@
+ #define DSA_TAG_PROTO_VSC73XX_8021Q_VALUE	28
+ #define DSA_TAG_PROTO_BRCM_LEGACY_FCS_VALUE	29
  #define DSA_TAG_PROTO_QCA_8021Q_VALUE		37
 +#define DSA_TAG_PROTO_QCA_4B_VALUE		39
-
-@@ -88,3 +89,4 @@
+ 
+ enum dsa_tag_protocol {
+ 	DSA_TAG_PROTO_NONE		= DSA_TAG_PROTO_NONE_VALUE,
+@@ -89,6 +90,7 @@
+ 	DSA_TAG_PROTO_LAN937X		= DSA_TAG_PROTO_LAN937X_VALUE,
  	DSA_TAG_PROTO_VSC73XX_8021Q	= DSA_TAG_PROTO_VSC73XX_8021Q_VALUE,
  	DSA_TAG_PROTO_QCA_8021Q		= DSA_TAG_PROTO_QCA_8021Q_VALUE,
 +	DSA_TAG_PROTO_QCA_4B		= DSA_TAG_PROTO_QCA_4B_VALUE,
  };
-
+ 
+ struct dsa_switch;
 --- a/net/dsa/tag_qca.c
 +++ b/net/dsa/tag_qca.c
 @@ -11,29 +11,54 @@
