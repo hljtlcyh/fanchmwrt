@@ -18,11 +18,11 @@ Alex G: use "ppe_config.h" header instead of "ppe_api.h"
 Signed-off-by: Alexandru Gagniuc <mr.nuke.me@gmail.com>
 ---
  drivers/net/ethernet/qualcomm/ppe/Makefile   |   3 +
- drivers/net/ethernet/qualcomm/ppe/edma.c     | 480 +++++++++++++++++++
+ drivers/net/ethernet/qualcomm/ppe/edma.c     | 483 +++++++++++++++++++
  drivers/net/ethernet/qualcomm/ppe/edma.h     | 113 +++++
  drivers/net/ethernet/qualcomm/ppe/ppe.c      |  10 +-
  drivers/net/ethernet/qualcomm/ppe/ppe_regs.h | 253 ++++++++++
- 5 files changed, 858 insertions(+), 1 deletion(-)
+ 5 files changed, 861 insertions(+), 1 deletion(-)
  create mode 100644 drivers/net/ethernet/qualcomm/ppe/edma.c
  create mode 100644 drivers/net/ethernet/qualcomm/ppe/edma.h
 
@@ -37,7 +37,7 @@ Signed-off-by: Alexandru Gagniuc <mr.nuke.me@gmail.com>
 +qcom-ppe-objs += edma.o
 --- /dev/null
 +++ b/drivers/net/ethernet/qualcomm/ppe/edma.c
-@@ -0,0 +1,480 @@
+@@ -0,0 +1,483 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 + /* Copyright (c) 2024 Qualcomm Innovation Center, Inc. All rights reserved.
 +  */
