@@ -103,11 +103,12 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  #include <linux/of_mdio.h>
  #include <linux/of_platform.h>
  #include <linux/mdio.h>
++#include <linux/of.h>
 +#include <linux/reset.h>
  #include <linux/phylink.h>
  #include <linux/gpio/consumer.h>
  #include <linux/etherdevice.h>
-@@ -2161,6 +2162,73 @@ static void qca8k_setup_hol_fixup(struct
+@@ -2161,6 +2162,74 @@ static void qca8k_setup_hol_fixup(struct
  			   mask);
  }
  
