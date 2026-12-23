@@ -99,7 +99,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  	[NSS_CC_SEC_CTRL_AHB_ARES] = { 0x174, 2 },
 --- a/drivers/net/dsa/qca/qca8k-8xxx.c
 +++ b/drivers/net/dsa/qca/qca8k-8xxx.c
-@@ -16,6 +16,7 @@
+@@ -16,6 +16,8 @@
  #include <linux/of_mdio.h>
  #include <linux/of_platform.h>
  #include <linux/mdio.h>
@@ -108,7 +108,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  #include <linux/phylink.h>
  #include <linux/gpio/consumer.h>
  #include <linux/etherdevice.h>
-@@ -2161,6 +2162,74 @@ static void qca8k_setup_hol_fixup(struct
+@@ -2161,6 +2162,73 @@ static void qca8k_setup_hol_fixup(struct
  			   mask);
  }
  
