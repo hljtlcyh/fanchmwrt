@@ -249,10 +249,10 @@ Signed-off-by: Alexandru Gagniuc <mr.nuke.me@gmail.com>
 +				edma_np->name, i);
 +			of_node_put(edma_np);
 +			kfree(edma_ctx->intr_info.intr_txcmpl);
-+			return edma_ctx->intr_info.intr_txcmpl[i];
++			return -EINVAL;
 +		}
 +
-+		dev_dbg(dev, "%s: intr_info.intr_txcmpl[%u] = %u\n",
++		dev_dbg(dev, "%s: intr_info.intr_txcmpl[%u] = %d\n",
 +			edma_np->name, i, edma_ctx->intr_info.intr_txcmpl[i]);
 +	}
 +
@@ -275,10 +275,10 @@ Signed-off-by: Alexandru Gagniuc <mr.nuke.me@gmail.com>
 +			of_node_put(edma_np);
 +			kfree(edma_ctx->intr_info.intr_rx);
 +			kfree(edma_ctx->intr_info.intr_txcmpl);
-+			return edma_ctx->intr_info.intr_rx[i];
++			return -EINVAL;
 +		}
 +
-+		dev_dbg(dev, "%s: intr_info.intr_rx[%u] = %u\n",
++		dev_dbg(dev, "%s: intr_info.intr_rx[%u] = %d\n",
 +			edma_np->name, i, edma_ctx->intr_info.intr_rx[i]);
 +	}
 +
@@ -292,10 +292,10 @@ Signed-off-by: Alexandru Gagniuc <mr.nuke.me@gmail.com>
 +		return edma_ctx->intr_info.intr_misc;
 +	}
 +
-+	of_node_put(edma_np);
-+
-+	dev_dbg(dev, "%s: misc IRQ:%u\n", edma_np->name,
++	dev_dbg(dev, "%s: misc IRQ:%d\n", edma_np->name,
 +		edma_ctx->intr_info.intr_misc);
++
++	of_node_put(edma_np);
 +
 +	return 0;
 +}
@@ -602,11 +602,11 @@ Signed-off-by: Alexandru Gagniuc <mr.nuke.me@gmail.com>
 + */
 +struct edma_intr_info {
 +	u32 intr_mask_rx;
-+	u32 *intr_rx;
++	int *intr_rx;
 +	u32 intr_mask_txcmpl;
-+	u32 *intr_txcmpl;
++	int *intr_txcmpl;
 +	u32 intr_mask_misc;
-+	u32 intr_misc;
++	int intr_misc;
 +};
 +
 +/**
