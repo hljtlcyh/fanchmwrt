@@ -164,7 +164,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  static int
  qca8k_setup(struct dsa_switch *ds)
  {
-@@ -2169,6 +2220,12 @@ qca8k_setup(struct dsa_switch *ds)
+@@ -2169,6 +2196,12 @@ qca8k_setup(struct dsa_switch *ds)
  	struct qca8k_priv *priv = ds->priv;
  	struct dsa_port *dp;
  	int cpu_port, ret;
