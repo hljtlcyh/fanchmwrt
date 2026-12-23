@@ -79,7 +79,7 @@
 			      "mdio_ahb";
 		resets = <&qca8386_nsscc NSS_CC_GEPHY_FULL_ARES>;
 		qcom,phy-addr-fixup = <1 2 3 4 5 6 7>;
-		qcom,package-mode = <QCA808X_PCS1_SGMII_MAC_PCS0_SGMII_MAC>;
+		qcom,package-mode = <QCA808X_PCS1_SGMII_MAC_PCS0_SGMII_PHY>;
 		qcom,pcs1-sgmii-plus;
 
 		qca8386_phy1: ethernet-phy@1 {
