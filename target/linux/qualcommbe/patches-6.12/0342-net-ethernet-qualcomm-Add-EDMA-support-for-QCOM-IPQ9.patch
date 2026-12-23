@@ -336,10 +336,10 @@ Signed-off-by: Alexandru Gagniuc <mr.nuke.me@gmail.com>
 +
 +		/* 100ms delay is required by hardware to reset EDMA. */
 +		reset_control_assert(edma_hw_rst);
-+		fsleep(100);
++		fsleep(100000);
 +
 +		reset_control_deassert(edma_hw_rst);
-+		fsleep(100);
++		fsleep(100000);
 +
 +		reset_control_put(edma_hw_rst);
 +		dev_dbg(dev, "EDMA HW reset, i:%d reset_string:%s\n", i, reset_string);
