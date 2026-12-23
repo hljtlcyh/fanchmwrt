@@ -108,7 +108,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  #include <linux/phylink.h>
  #include <linux/gpio/consumer.h>
  #include <linux/etherdevice.h>
-@@ -2161,6 +2162,78 @@ static void qca8k_setup_hol_fixup(struct
+@@ -2161,6 +2163,78 @@ static void qca8k_setup_hol_fixup(struct
  			   mask);
  }
  
@@ -187,7 +187,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  static int
  qca8k_setup(struct dsa_switch *ds)
  {
-@@ -2169,6 +2242,12 @@ qca8k_setup(struct dsa_switch *ds)
+@@ -2169,6 +2243,12 @@ qca8k_setup(struct dsa_switch *ds)
  	struct qca8k_priv *priv = ds->priv;
  	struct dsa_port *dp;
  	int cpu_port, ret;
