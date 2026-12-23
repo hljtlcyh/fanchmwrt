@@ -2,6 +2,7 @@
 # PPE/DSA are selected by the IPQ53xx default kernel packages.
 # PCIe and Wi-Fi remain outside this bring-up configuration.
 CONFIG_INTERCONNECT_QCOM=y
+CONFIG_INTERCONNECT_QCOM_OSM_L3=y
 CONFIG_IPQ_CMN_PLL=y
 CONFIG_IPQ_GCC_5332=y
 CONFIG_IPQ_NSSCC_5332=y
