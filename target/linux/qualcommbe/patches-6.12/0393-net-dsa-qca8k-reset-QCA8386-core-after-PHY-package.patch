@@ -188,7 +188,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  static int
  qca8k_setup(struct dsa_switch *ds)
  {
-@@ -2145,3 +2220,9 @@ qca8k_setup(struct dsa_switch *ds)
+@@ -2145,2 +2220,7 @@ qca8k_setup(struct dsa_switch *ds)
  {
  	struct qca8k_priv *priv = ds->priv;
 +	if (qca8k_is_qca8386(priv)) {
