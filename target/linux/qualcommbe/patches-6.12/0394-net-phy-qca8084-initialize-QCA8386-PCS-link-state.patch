@@ -298,12 +298,14 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  };
  
  struct qca808x_shared_priv {
-@@ -971,6 +981,31 @@ static int qca8084_phy_package_config_in
+@@ -971,6 +981,33 @@ static int qca8084_phy_package_config_in
  					      shared_priv->mdiodev[0]);
  		if (ret)
  			return ret;
-+	} else if (shared_priv->package_mode ==
-+		   QCA808X_PCS1_SGMII_MAC_PCS0_SGMII_MAC &&
++	} else if ((shared_priv->package_mode ==
++		    QCA808X_PCS1_SGMII_MAC_PCS0_SGMII_MAC ||
++		    shared_priv->package_mode ==
++		    QCA808X_PCS1_SGMII_MAC_PCS0_SGMII_PHY) &&
 +		   of_property_read_bool(phy_package_get_node(phydev),
 +					 "qcom,pcs1-sgmii-plus")) {
 +		if (!shared_priv->mdiodev[0])
