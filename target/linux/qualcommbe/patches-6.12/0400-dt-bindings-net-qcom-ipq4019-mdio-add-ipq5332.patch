@@ -7,17 +7,19 @@ IPQ4019 fallback and require the clock for this variant.
 
 --- a/Documentation/devicetree/bindings/net/qcom,ipq4019-mdio.yaml
 +++ b/Documentation/devicetree/bindings/net/qcom,ipq4019-mdio.yaml
-@@ -23,4 +23,5 @@
+@@ -20,6 +20,7 @@
+           - enum:
                - qcom,ipq6018-mdio
                - qcom,ipq8074-mdio
-               - qcom,ipq9574-mdio
 +              - qcom,ipq5332-mdio
+               - qcom,ipq9574-mdio
            - const: qcom,ipq4019-mdio
-@@ -80,6 +81,7 @@
+ 
+@@ -77,6 +78,7 @@
                - qcom,ipq5018-mdio
                - qcom,ipq6018-mdio
                - qcom,ipq8074-mdio
-               - qcom,ipq9574-mdio
 +              - qcom,ipq5332-mdio
+               - qcom,ipq9574-mdio
      then:
        required:
