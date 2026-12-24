@@ -59,15 +59,23 @@ DEFAULT_PACKAGES.router:=\
 	ppp \
 	ppp-mod-pppoe \
 	fwxd \
+	qosd \
+	urlfilterd \
 	kmod-fwx \
+	kmod-fwx-urlfilter \
 	libfwx_common \
 	luci \
 	luci-theme-fanchmwrt \
 	luci-app-fwx-appfilter \
+	luci-app-fwx-qos \
+	luci-app-fwx-topology \
+	luci-app-fwx-urlfilter \
 	luci-app-fwx-dashboard \
 	luci-app-fwx-feature \
 	luci-app-fwx-macfilter \
 	luci-app-fwx-network \
+	luci-app-fwx-firewall \
+	luci-app-fwx-wireless \
 	luci-app-fwx-record \
 	luci-app-fwx-resources \
 	luci-app-fwx-user \
@@ -77,6 +85,7 @@ DEFAULT_PACKAGES.router:=\
 	luci-app-fwx-system \
 	luci-app-fwx-mac-blacklist \
 	luci-app-fwx-record-whitelist \
+	luci-app-fwx-traffic-stat \
 	luci-app-ddns \
 	luci-app-upnp \
 	luci-app-autoreboot \

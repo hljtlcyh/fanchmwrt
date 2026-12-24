@@ -144,11 +144,65 @@ jobs:
           EOF
           # fwxd uses SQLite, libcurl and libmosquitto; register the pinned
           # packages feed before Kconfig resolves package dependencies.
-          ./scripts/feeds update packages
+          ./scripts/feeds update packages luci fanchmwrt
           ./scripts/feeds install -a -p packages
+          ./scripts/feeds install -a -p luci
+          ./scripts/feeds install -a -p fanchmwrt
+          cat >> .config <<'EOF'
+          CONFIG_PACKAGE_luci=y
+          CONFIG_PACKAGE_luci-theme-fanchmwrt=y
+          CONFIG_PACKAGE_kmod-fwx=y
+          CONFIG_PACKAGE_kmod-fwx-urlfilter=y
+          CONFIG_PACKAGE_qosd=y
+          CONFIG_PACKAGE_urlfilterd=y
+          CONFIG_PACKAGE_luci-app-fwx-appfilter=y
+          CONFIG_PACKAGE_luci-app-fwx-qos=y
+          CONFIG_PACKAGE_luci-app-fwx-topology=y
+          CONFIG_PACKAGE_luci-app-fwx-urlfilter=y
+          CONFIG_PACKAGE_luci-app-fwx-dashboard=y
+          CONFIG_PACKAGE_luci-app-fwx-feature=y
+          CONFIG_PACKAGE_luci-app-fwx-macfilter=y
+          CONFIG_PACKAGE_luci-app-fwx-network=y
+          CONFIG_PACKAGE_luci-app-fwx-record=y
+          CONFIG_PACKAGE_luci-app-fwx-resources=y
+          CONFIG_PACKAGE_luci-app-fwx-user=y
+          CONFIG_PACKAGE_luci-app-fwx-dashboard-setting=y
+          CONFIG_PACKAGE_luci-app-fwx-session-stat=y
+          CONFIG_PACKAGE_luci-app-fwx-user-record=y
+          CONFIG_PACKAGE_luci-app-fwx-system=y
+          CONFIG_PACKAGE_luci-app-fwx-mac-blacklist=y
+          CONFIG_PACKAGE_luci-app-fwx-record-whitelist=y
+          CONFIG_PACKAGE_luci-app-fwx-traffic-stat=y
+          CONFIG_PACKAGE_luci-app-fwx-firewall=y
+          CONFIG_PACKAGE_luci-app-fwx-wireless=y
+          EOF
           make defconfig
           for symbol in \
             CONFIG_PACKAGE_fwxd \
+            CONFIG_PACKAGE_kmod-fwx \
+            CONFIG_PACKAGE_kmod-fwx-urlfilter \
+            CONFIG_PACKAGE_qosd \
+            CONFIG_PACKAGE_urlfilterd \
+            CONFIG_PACKAGE_luci-app-fwx-appfilter \
+            CONFIG_PACKAGE_luci-app-fwx-qos \
+            CONFIG_PACKAGE_luci-app-fwx-topology \
+            CONFIG_PACKAGE_luci-app-fwx-urlfilter \
+            CONFIG_PACKAGE_luci-app-fwx-dashboard \
+            CONFIG_PACKAGE_luci-app-fwx-feature \
+            CONFIG_PACKAGE_luci-app-fwx-macfilter \
+            CONFIG_PACKAGE_luci-app-fwx-network \
+            CONFIG_PACKAGE_luci-app-fwx-record \
+            CONFIG_PACKAGE_luci-app-fwx-resources \
+            CONFIG_PACKAGE_luci-app-fwx-user \
+            CONFIG_PACKAGE_luci-app-fwx-dashboard-setting \
+            CONFIG_PACKAGE_luci-app-fwx-session-stat \
+            CONFIG_PACKAGE_luci-app-fwx-user-record \
+            CONFIG_PACKAGE_luci-app-fwx-system \
+            CONFIG_PACKAGE_luci-app-fwx-mac-blacklist \
+            CONFIG_PACKAGE_luci-app-fwx-record-whitelist \
+            CONFIG_PACKAGE_luci-app-fwx-traffic-stat \
+            CONFIG_PACKAGE_luci-app-fwx-firewall \
+            CONFIG_PACKAGE_luci-app-fwx-wireless \
             CONFIG_PACKAGE_libfwx_common \
             CONFIG_PACKAGE_libsqlite3 \
             CONFIG_PACKAGE_libcurl \
