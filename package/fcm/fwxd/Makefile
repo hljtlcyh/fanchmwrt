@@ -5,6 +5,10 @@ PKG_NAME:=fwxd
 PKG_VERSION:=1.0.6
 PKG_RELEASE:=1
 
+# fwxd includes SQLite and libfwx_common headers during compilation.
+# Runtime package dependencies do not guarantee their staging is complete.
+PKG_BUILD_DEPENDS:=libsqlite3 libfwx_common
+
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)
 include $(INCLUDE_DIR)/package.mk
 
@@ -29,20 +33,16 @@ define Build/Compile
 	all
 endef	
 
-
 define Build/Compile/Default
 
 endef
-
 define Package/fwxd/description
   fwxd app
 endef
-
 define Package/fwxd/conffiles
 /etc/fwxd/custom_feature.cfg
 /etc/config/fwx
 endef
-
 
 define Package/fwxd/install
 	$(INSTALL_DIR) $(1)/usr/bin $(1)/etc/init.d
@@ -76,6 +76,5 @@ define Package/fwxd/install
 	$(INSTALL_DATA) ./files/fwx_init_status $(1)/etc/fwx_init_status
 	$(INSTALL_DATA) ./files/luci-app-fwx.json $(1)/usr/share/rpcd/acl.d/
 endef
-
 
 $(eval $(call BuildPackage,fwxd))
