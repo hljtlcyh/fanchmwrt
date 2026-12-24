@@ -1,9 +1,13 @@
-
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=fwxd
 PKG_VERSION:=1.0.1
 PKG_RELEASE:=1
+
+# fwxd compiles against headers exported by these target libraries.
+# Runtime DEPENDS alone does not guarantee their InstallDev staging
+# has completed before this package's Build/Compile runs.
+PKG_BUILD_DEPENDS:=libsqlite3 libfwx_common
 
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)
 include $(INCLUDE_DIR)/package.mk
@@ -28,7 +32,6 @@ define Build/Compile
 	LIBS="$(TARGET_LDFLAGS) -lm -lpthread -lubox -luci -lubus -ljson-c -lblobmsg_json -lfwx_common -lsqlite3" \
 	all
 endef	
-
 
 define Build/Compile/Default
 
