@@ -27,6 +27,21 @@
 +# Ensure the imported obstack module substitutes SMALL_PTRDIFF_T.
 +gl_FUNC_OBSTACK
 +
++# Older bundled Gnulib versions do not define SMALL_PTRDIFF_T.
++AC_CACHE_CHECK([whether ptrdiff_t is at least as large as a pointer],
++  [gl_cv_ptrdiff_t_wide_enough],
++  [AC_COMPILE_IFELSE(
++     [AC_LANG_PROGRAM(
++        [[#include <stddef.h>
++          typedef int check[2 * (sizeof (ptrdiff_t) >= sizeof (void *)) - 1];
++        ]],
++        [[]])],
++     [gl_cv_ptrdiff_t_wide_enough=yes],
++     [gl_cv_ptrdiff_t_wide_enough=no])])
++AS_IF([test "$gl_cv_ptrdiff_t_wide_enough" = yes],
++  [SMALL_PTRDIFF_T=0], [SMALL_PTRDIFF_T=1])
++AC_SUBST([SMALL_PTRDIFF_T])
++
  saved_LIBS="$LIBS"
  AC_SEARCH_LIBS([argp_parse], [argp])
  LIBS="$saved_LIBS"
