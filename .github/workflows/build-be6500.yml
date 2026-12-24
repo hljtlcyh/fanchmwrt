@@ -119,7 +119,7 @@ jobs:
           ./scripts/ext-tools.sh --refresh
           # Rebuild elfutils and gnulib from this checkout; the prebuilt image's
           # cached generated obstack.h is malformed (#if with no expression).
-          rm -rf build_dir/host/elfutils-0.197 build_dir/host/gnulib-*
+          rm -rf build_dir/host/elfutils-* build_dir/host/gnulib-*
           rm -rf staging_dir/host/share/gnulib staging_dir/host/bin/gnulib-tool
 
       - name: Select only BE6500 IPQ53xx and embedded initramfs
