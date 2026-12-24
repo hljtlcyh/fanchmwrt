@@ -172,14 +172,10 @@
 +}
 --- a/libdwfl/libdwflP.h
 +++ b/libdwfl/libdwflP.h
-@@ -31,7 +31,8 @@
- 
+@@ -33,2 +33,3 @@
  #include <libdwfl.h>
  #include <libebl.h>
 +#include <libeu.h>
- #include <assert.h>
- #include <dirent.h>
- #include <errno.h>
 --- /dev/null
 +++ b/lib/stdio_ext.h
 @@ -0,0 +1,6 @@
