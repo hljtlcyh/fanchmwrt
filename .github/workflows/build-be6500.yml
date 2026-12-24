@@ -161,7 +161,380 @@ jobs:
             CONFIG_PACKAGE_kmod-dsa-qca8k; do
             grep -Fxq "$symbol=y" .config || { echo "Required config missing: $symbol"; exit 1; }
           done
-          grep -Eq '^CONFIG_PACKAGE_libmosquitto-(ssl|nossl)=y|TARGET_qualcommbe_ipq95xx|TARGET_ROOTFS_INITRAMFS_SEPARATE|TARGET_ROOTFS_SQUASHFS|TARGET_ROOTFS_EXT4FS|TARGET_ROOTFS_UBIFS)=y$' .config; then
+          grep -Eq '^CONFIG_PACKAGE_libmosquitto-(ssl|nossl)=y            echo "Unexpected target or non-RAM image configuration"
+            exit 1
+          fi
+          ./scripts/diffconfig.sh
+
+      - name: Build tools
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: make tools/install -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+
+      - name: Build toolchain
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: make toolchain/install -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+
+      - name: Build BE6500 initramfs FIT
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: make -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+
+      - name: Validate and collect RAM-only image
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: |
+          shopt -s nullglob
+          output=bin/targets/qualcommbe/ipq53xx
+          fits=("$output"/*jdcloud_be6500_ram-initramfs-uImage.itb)
+          dtbs=(build_dir/target-*/linux-qualcommbe_ipq53xx/image-ipq5332-jdcloud-be6500.dtb)
+          forbidden=("$output"/*factory* "$output"/*sysupgrade*)
+          if [ "${#fits[@]}" -ne 1 ] || [ "${#dtbs[@]}" -ne 1 ]; then
+            echo "Expected exactly one BE6500 initramfs FIT and one matching DTB"
+            ls -la "$output" || true
+            exit 1
+          fi
+          if [ "${#forbidden[@]}" -ne 0 ]; then
+            echo "Unexpected installable image; do not publish"
+            exit 1
+          fi
+          mkdir -p ram-artifacts
+          cp "${fits[0]}" ram-artifacts/
+          cp "${dtbs[0]}" ram-artifacts/
+          staging_dir/host/bin/mkimage -l "${fits[0]}" > ram-artifacts/fit-info.txt
+          cat ram-artifacts/fit-info.txt
+          grep -Fq 'Linux-6.12' ram-artifacts/fit-info.txt
+          grep -Fq 'jdcloud_be6500_ram device tree blob' ram-artifacts/fit-info.txt
+          grep -aFq 'jdcloud,be6500' "${dtbs[0]}"
+          cp .config ram-artifacts/build-config.txt
+          git rev-parse HEAD > ram-artifacts/source-commit.txt
+          (
+            cd ram-artifacts
+            sha256sum -- *.itb *.dtb > sha256sums
+            cat sha256sums
+          )
+          printf '%s\n' \
+            'Experimental RAM-only boot test; not hardware-validated.' \
+            'Do not flash to eMMC, edit GPT, or use sysupgrade.' \
+            'Stock and post-flash storage layouts are distinct and unvalidated.' \
+            'Wireless and USB are excluded from this test.' \
+            > ram-artifacts/README.txt
+
+      - name: Upload BE6500 RAM test artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-IPQ53XX-RAM-TEST-NOT-FOR-FLASHING
+          path: openwrt/ram-artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-IPQ53XX-failure-logs
+          path: openwrt/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Save downloads for next run
+        if: always() && steps.dl.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: openwrt/dl
+          key: dl-be6500-ipq53xx-${{ github.sha }}
+
+      - name: Save compiler cache for next run
+        if: always() && steps.ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: openwrt/.ccache
+          key: ccache-ram-qualcommbe-ipq53xx-${{ github.sha }}
+ .config || { echo "Required libmosquitto provider missing"; exit 1; }
+          if grep -Eq '^CONFIG_(TARGET_MULTI_PROFILE|TARGET_qualcommbe_ipq95xx|TARGET_ROOTFS_INITRAMFS_SEPARATE|TARGET_ROOTFS_SQUASHFS|TARGET_ROOTFS_EXT4FS|TARGET_ROOTFS_UBIFS)=y$' .config; then
+            echo "Unexpected target or non-RAM image configuration"
+            exit 1
+          fi
+          ./scripts/diffconfig.sh
+
+      - name: Build tools
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: make tools/install -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+
+      - name: Build toolchain
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: make toolchain/install -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+
+      - name: Build BE6500 initramfs FIT
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: make -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+
+      - name: Validate and collect RAM-only image
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: |
+          shopt -s nullglob
+          output=bin/targets/qualcommbe/ipq53xx
+          fits=("$output"/*jdcloud_be6500_ram-initramfs-uImage.itb)
+          dtbs=(build_dir/target-*/linux-qualcommbe_ipq53xx/image-ipq5332-jdcloud-be6500.dtb)
+          forbidden=("$output"/*factory* "$output"/*sysupgrade*)
+          if [ "${#fits[@]}" -ne 1 ] || [ "${#dtbs[@]}" -ne 1 ]; then
+            echo "Expected exactly one BE6500 initramfs FIT and one matching DTB"
+            ls -la "$output" || true
+            exit 1
+          fi
+          if [ "${#forbidden[@]}" -ne 0 ]; then
+            echo "Unexpected installable image; do not publish"
+            exit 1
+          fi
+          mkdir -p ram-artifacts
+          cp "${fits[0]}" ram-artifacts/
+          cp "${dtbs[0]}" ram-artifacts/
+          staging_dir/host/bin/mkimage -l "${fits[0]}" > ram-artifacts/fit-info.txt
+          cat ram-artifacts/fit-info.txt
+          grep -Fq 'Linux-6.12' ram-artifacts/fit-info.txt
+          grep -Fq 'jdcloud_be6500_ram device tree blob' ram-artifacts/fit-info.txt
+          grep -aFq 'jdcloud,be6500' "${dtbs[0]}"
+          cp .config ram-artifacts/build-config.txt
+          git rev-parse HEAD > ram-artifacts/source-commit.txt
+          (
+            cd ram-artifacts
+            sha256sum -- *.itb *.dtb > sha256sums
+            cat sha256sums
+          )
+          printf '%s\n' \
+            'Experimental RAM-only boot test; not hardware-validated.' \
+            'Do not flash to eMMC, edit GPT, or use sysupgrade.' \
+            'Stock and post-flash storage layouts are distinct and unvalidated.' \
+            'Wireless and USB are excluded from this test.' \
+            > ram-artifacts/README.txt
+
+      - name: Upload BE6500 RAM test artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-IPQ53XX-RAM-TEST-NOT-FOR-FLASHING
+          path: openwrt/ram-artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-IPQ53XX-failure-logs
+          path: openwrt/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Save downloads for next run
+        if: always() && steps.dl.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: openwrt/dl
+          key: dl-be6500-ipq53xx-${{ github.sha }}
+
+      - name: Save compiler cache for next run
+        if: always() && steps.ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: openwrt/.ccache
+          key: ccache-ram-qualcommbe-ipq53xx-${{ github.sha }}
+ .config || { echo "Required libmosquitto provider missing"; exit 1; }
+          if grep -Eq '^CONFIG_(TARGET_MULTI_PROFILE|TARGET_qualcommbe_ipq95xx|TARGET_ROOTFS_INITRAMFS_SEPARATE|TARGET_ROOTFS_SQUASHFS|TARGET_ROOTFS_EXT4FS|TARGET_ROOTFS_UBIFS)=y            echo "Unexpected target or non-RAM image configuration"
+            exit 1
+          fi
+          ./scripts/diffconfig.sh
+
+      - name: Build tools
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: make tools/install -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+
+      - name: Build toolchain
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: make toolchain/install -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+
+      - name: Build BE6500 initramfs FIT
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: make -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+
+      - name: Validate and collect RAM-only image
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: |
+          shopt -s nullglob
+          output=bin/targets/qualcommbe/ipq53xx
+          fits=("$output"/*jdcloud_be6500_ram-initramfs-uImage.itb)
+          dtbs=(build_dir/target-*/linux-qualcommbe_ipq53xx/image-ipq5332-jdcloud-be6500.dtb)
+          forbidden=("$output"/*factory* "$output"/*sysupgrade*)
+          if [ "${#fits[@]}" -ne 1 ] || [ "${#dtbs[@]}" -ne 1 ]; then
+            echo "Expected exactly one BE6500 initramfs FIT and one matching DTB"
+            ls -la "$output" || true
+            exit 1
+          fi
+          if [ "${#forbidden[@]}" -ne 0 ]; then
+            echo "Unexpected installable image; do not publish"
+            exit 1
+          fi
+          mkdir -p ram-artifacts
+          cp "${fits[0]}" ram-artifacts/
+          cp "${dtbs[0]}" ram-artifacts/
+          staging_dir/host/bin/mkimage -l "${fits[0]}" > ram-artifacts/fit-info.txt
+          cat ram-artifacts/fit-info.txt
+          grep -Fq 'Linux-6.12' ram-artifacts/fit-info.txt
+          grep -Fq 'jdcloud_be6500_ram device tree blob' ram-artifacts/fit-info.txt
+          grep -aFq 'jdcloud,be6500' "${dtbs[0]}"
+          cp .config ram-artifacts/build-config.txt
+          git rev-parse HEAD > ram-artifacts/source-commit.txt
+          (
+            cd ram-artifacts
+            sha256sum -- *.itb *.dtb > sha256sums
+            cat sha256sums
+          )
+          printf '%s\n' \
+            'Experimental RAM-only boot test; not hardware-validated.' \
+            'Do not flash to eMMC, edit GPT, or use sysupgrade.' \
+            'Stock and post-flash storage layouts are distinct and unvalidated.' \
+            'Wireless and USB are excluded from this test.' \
+            > ram-artifacts/README.txt
+
+      - name: Upload BE6500 RAM test artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-IPQ53XX-RAM-TEST-NOT-FOR-FLASHING
+          path: openwrt/ram-artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-IPQ53XX-failure-logs
+          path: openwrt/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Save downloads for next run
+        if: always() && steps.dl.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: openwrt/dl
+          key: dl-be6500-ipq53xx-${{ github.sha }}
+
+      - name: Save compiler cache for next run
+        if: always() && steps.ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: openwrt/.ccache
+          key: ccache-ram-qualcommbe-ipq53xx-${{ github.sha }}
+ .config || { echo "Required libmosquitto provider missing"; exit 1; }
+          if grep -Eq '^CONFIG_(TARGET_MULTI_PROFILE|TARGET_qualcommbe_ipq95xx|TARGET_ROOTFS_INITRAMFS_SEPARATE|TARGET_ROOTFS_SQUASHFS|TARGET_ROOTFS_EXT4FS|TARGET_ROOTFS_UBIFS)=y$' .config; then
+            echo "Unexpected target or non-RAM image configuration"
+            exit 1
+          fi
+          ./scripts/diffconfig.sh
+
+      - name: Build tools
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: make tools/install -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+
+      - name: Build toolchain
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: make toolchain/install -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+
+      - name: Build BE6500 initramfs FIT
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: make -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+
+      - name: Validate and collect RAM-only image
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: |
+          shopt -s nullglob
+          output=bin/targets/qualcommbe/ipq53xx
+          fits=("$output"/*jdcloud_be6500_ram-initramfs-uImage.itb)
+          dtbs=(build_dir/target-*/linux-qualcommbe_ipq53xx/image-ipq5332-jdcloud-be6500.dtb)
+          forbidden=("$output"/*factory* "$output"/*sysupgrade*)
+          if [ "${#fits[@]}" -ne 1 ] || [ "${#dtbs[@]}" -ne 1 ]; then
+            echo "Expected exactly one BE6500 initramfs FIT and one matching DTB"
+            ls -la "$output" || true
+            exit 1
+          fi
+          if [ "${#forbidden[@]}" -ne 0 ]; then
+            echo "Unexpected installable image; do not publish"
+            exit 1
+          fi
+          mkdir -p ram-artifacts
+          cp "${fits[0]}" ram-artifacts/
+          cp "${dtbs[0]}" ram-artifacts/
+          staging_dir/host/bin/mkimage -l "${fits[0]}" > ram-artifacts/fit-info.txt
+          cat ram-artifacts/fit-info.txt
+          grep -Fq 'Linux-6.12' ram-artifacts/fit-info.txt
+          grep -Fq 'jdcloud_be6500_ram device tree blob' ram-artifacts/fit-info.txt
+          grep -aFq 'jdcloud,be6500' "${dtbs[0]}"
+          cp .config ram-artifacts/build-config.txt
+          git rev-parse HEAD > ram-artifacts/source-commit.txt
+          (
+            cd ram-artifacts
+            sha256sum -- *.itb *.dtb > sha256sums
+            cat sha256sums
+          )
+          printf '%s\n' \
+            'Experimental RAM-only boot test; not hardware-validated.' \
+            'Do not flash to eMMC, edit GPT, or use sysupgrade.' \
+            'Stock and post-flash storage layouts are distinct and unvalidated.' \
+            'Wireless and USB are excluded from this test.' \
+            > ram-artifacts/README.txt
+
+      - name: Upload BE6500 RAM test artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-IPQ53XX-RAM-TEST-NOT-FOR-FLASHING
+          path: openwrt/ram-artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-IPQ53XX-failure-logs
+          path: openwrt/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Save downloads for next run
+        if: always() && steps.dl.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: openwrt/dl
+          key: dl-be6500-ipq53xx-${{ github.sha }}
+
+      - name: Save compiler cache for next run
+        if: always() && steps.ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: openwrt/.ccache
+          key: ccache-ram-qualcommbe-ipq53xx-${{ github.sha }}
+ .config; then
             echo "Unexpected target or non-RAM image configuration"
             exit 1
           fi
