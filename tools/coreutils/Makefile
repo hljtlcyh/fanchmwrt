@@ -44,6 +44,7 @@ define Host/Bootstrap
 	( \
 		cd $(HOST_BUILD_DIR); \
 		$(AM_TOOL_PATHS) AUTOPOINT="$(TRUE)" GTKDOCIZE="$(TRUE)" \
+		sed -i 's/^gl_EARLY$/GL_EARLY/; s/^gl_INIT$/GL_INIT/' configure.ac; \
 		./bootstrap \
 			--bootstrap-sync \
 			--force \
