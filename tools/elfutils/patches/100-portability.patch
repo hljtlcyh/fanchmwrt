@@ -16,13 +16,13 @@
 +
  # Provided by gnulib's m4/std-gnu11.m4 for autoconf pre 2.70
  AC_PROG_CC
-+GL_EARLY
++gl_EARLY
  AS_IF([test "x$ac_cv_prog_cc_c11" = "xno"],
 @@ -729,6 +733,8 @@ AC_COMPILE_IFELSE([AC_LANG_SOURCE([])],
  CFLAGS="$old_CFLAGS"])
  AS_IF([test "x$ac_cv_fno_addrsig" = "xyes"], CFLAGS="$CFLAGS -fno-addrsig")
  
-+GL_INIT
++gl_INIT
 +
  saved_LIBS="$LIBS"
  AC_SEARCH_LIBS([argp_parse], [argp])
