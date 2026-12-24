@@ -4,6 +4,7 @@ PKG_NAME:=qosd
 PKG_VERSION:=1.0.0
 PKG_RELEASE:=4
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)
+PKG_BUILD_DEPENDS:=libubox libubus libblobmsg-json libuci
 
 include $(INCLUDE_DIR)/package.mk
 

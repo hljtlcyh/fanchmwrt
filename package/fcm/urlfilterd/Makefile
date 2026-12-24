@@ -4,6 +4,7 @@ PKG_NAME:=urlfilterd
 PKG_VERSION:=1.0.0
 PKG_RELEASE:=2
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)
+PKG_BUILD_DEPENDS:=fwx-urlfilter libubox libubus libblobmsg-json libjson-c libuci
 TARGET_CFLAGS += -D_GNU_SOURCE
 include $(INCLUDE_DIR)/package.mk
 
