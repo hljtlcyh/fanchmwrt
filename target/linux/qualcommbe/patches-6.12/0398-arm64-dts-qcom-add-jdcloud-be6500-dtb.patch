@@ -1,0 +1,16 @@
+From: OpenAI <noreply@openai.com>
+Subject: [PATCH] arm64: dts: qcom: register JDCloud ZhaoYun BE6500 DTB
+
+The board DTS and switch topology are maintained in the OpenWrt kernel
+files overlay. Register the DTB in the kernel's QCOM build list.
+
+--- a/arch/arm64/boot/dts/qcom/Makefile
++++ b/arch/arm64/boot/dts/qcom/Makefile
+@@ -16,6 +16,7 @@
+ dtb-$(CONFIG_ARCH_QCOM)	+= ipq5332-rdp442.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= ipq5332-rdp468.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= ipq5332-rdp474.dtb
++dtb-$(CONFIG_ARCH_QCOM)	+= ipq5332-jdcloud-be6500.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= ipq6018-cp01-c1.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= ipq8074-hk01.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= ipq8074-hk10-c1.dtb

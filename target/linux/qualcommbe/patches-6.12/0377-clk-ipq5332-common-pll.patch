@@ -1,0 +1,189 @@
+From: OpenAI <noreply@openai.com>
+Subject: [PATCH] clk: qcom: add IPQ5332 CMN PLL support
+
+Add the IPQ5332 fixed-rate CMN PLL outputs and describe its controller.
+Keep the generic SoC controller disabled until the board DTS supplies
+the verified Wi-Fi reference clock and enables it.
+
+--- a/Documentation/devicetree/bindings/clock/qcom,ipq9574-cmn-pll.yaml
++++ b/Documentation/devicetree/bindings/clock/qcom,ipq9574-cmn-pll.yaml
+@@ -27,1 +27,2 @@
+       - qcom,ipq9574-cmn-pll
++      - qcom,ipq5332-cmn-pll
+@@ -49,9 +50,11 @@ properties:
+   "#clock-cells":
+     const: 1
+ 
++  status: true
++
+ required:
+   - compatible
+   - reg
+   - clocks
+   - clock-names
+   - "#clock-cells"
+
+--- a/arch/arm64/boot/dts/qcom/ipq5332.dtsi
++++ b/arch/arm64/boot/dts/qcom/ipq5332.dtsi
+@@ -6,6 +6,7 @@
+  */
+ 
+ #include <dt-bindings/clock/qcom,apss-ipq.h>
++#include <dt-bindings/clock/qcom,ipq5332-cmn-pll.h>
+ #include <dt-bindings/clock/qcom,ipq5332-gcc.h>
+ #include <dt-bindings/interconnect/qcom,ipq5332.h>
+ #include <dt-bindings/interrupt-controller/arm-gic.h>
+@@ -16,6 +17,14 @@
+ 	#size-cells = <2>;
+ 
+ 	clocks {
++		ref_48mhz_clk: ref-48mhz-clk {
++			compatible = "fixed-factor-clock";
++			clocks = <&xo_clk>;
++			clock-div = <1>;
++			clock-mult = <1>;
++			#clock-cells = <0>;
++		};
++
+ 		cmn_pll_nss_200m_clk: cmn-pll-nss-200m-clk {
+ 			compatible = "fixed-clock";
+ 			clock-frequency = <200000000>;
+@@ -37,6 +46,11 @@
+ 			compatible = "fixed-clock";
+ 			#clock-cells = <0>;
+ 		};
++
++		xo_clk: xo-clk {
++			compatible = "fixed-clock";
++			#clock-cells = <0>;
++		};
+ 	};
+ 
+ 	cpus {
+@@ -245,6 +259,19 @@
+ 			#interconnect-cells = <1>;
+ 		};
+ 
++		cmn_pll: clock-controller@9b000 {
++			compatible = "qcom,ipq5332-cmn-pll";
++			reg = <0x0009b000 0x800>;
++			clocks = <&ref_48mhz_clk>,
++				 <&gcc GCC_CMN_12GPLL_AHB_CLK>,
++				 <&gcc GCC_CMN_12GPLL_SYS_CLK>;
++			clock-names = "ref", "ahb", "sys";
++			#clock-cells = <1>;
++			assigned-clocks = <&cmn_pll IPQ5332_CMN_PLL_CLK>;
++			assigned-clock-rates-u64 = /bits/ 64 <6000000000>;
++			status = "disabled";
++		};
++
+ 		tcsr_mutex: hwlock@1905000 {
+ 			compatible = "qcom,tcsr-mutex";
+ 			reg = <0x01905000 0x20000>;
+--- a/drivers/clk/qcom/ipq-cmn-pll.c
++++ b/drivers/clk/qcom/ipq-cmn-pll.c
+@@ -8,4 +8,5 @@
+ #include <linux/module.h>
++#include <linux/of_device.h>
+ #include <linux/platform_device.h>
+ #include <linux/pm_clock.h>
+ #include <linux/pm_runtime.h>
+@@ -48,1 +49,2 @@
+ #include <dt-bindings/clock/qcom,ipq-cmn-pll.h>
++#include <dt-bindings/clock/qcom,ipq5332-cmn-pll.h>
+
+@@ -108,15 +110,39 @@
+ static const struct cmn_pll_fixed_output_clk ipq9574_output_clks[] = {
+ 	CLK_PLL_OUTPUT(XO_24MHZ_CLK, "xo-24mhz", 24000000UL),
+ 	CLK_PLL_OUTPUT(SLEEP_32KHZ_CLK, "sleep-32khz", 32000UL),
+ 	CLK_PLL_OUTPUT(PCS_31P25MHZ_CLK, "pcs-31p25mhz", 31250000UL),
+ 	CLK_PLL_OUTPUT(NSS_1200MHZ_CLK, "nss-1200mhz", 1200000000UL),
+ 	CLK_PLL_OUTPUT(PPE_353MHZ_CLK, "ppe-353mhz", 353000000UL),
+ 	CLK_PLL_OUTPUT(ETH0_50MHZ_CLK, "eth0-50mhz", 50000000UL),
+ 	CLK_PLL_OUTPUT(ETH1_50MHZ_CLK, "eth1-50mhz", 50000000UL),
+ 	CLK_PLL_OUTPUT(ETH2_50MHZ_CLK, "eth2-50mhz", 50000000UL),
+ 	CLK_PLL_OUTPUT(ETH_25MHZ_CLK, "eth-25mhz", 25000000UL),
+ };
+ 
++static const struct cmn_pll_fixed_output_clk ipq5332_output_clks[] = {
++	CLK_PLL_OUTPUT(IPQ5332_XO_24MHZ_CLK, "xo-24mhz", 24000000UL),
++	CLK_PLL_OUTPUT(IPQ5332_SLEEP_32KHZ_CLK, "sleep-32khz", 32000UL),
++	CLK_PLL_OUTPUT(IPQ5332_PCS_31P25MHZ_CLK, "pcs-31p25mhz", 31250000UL),
++	CLK_PLL_OUTPUT(IPQ5332_NSS_300MHZ_CLK, "nss-300mhz", 300000000UL),
++	CLK_PLL_OUTPUT(IPQ5332_PPE_200MHZ_CLK, "ppe-200mhz", 200000000UL),
++	CLK_PLL_OUTPUT(IPQ5332_ETH_50MHZ_CLK, "eth-50mhz", 50000000UL),
++};
++
++struct ipq_cmn_pll_data {
++	const struct cmn_pll_fixed_output_clk *fixed_clks;
++	unsigned int num_fixed_clks;
++};
++
++static const struct ipq_cmn_pll_data ipq9574_cmn_pll_data = {
++	.fixed_clks = ipq9574_output_clks,
++	.num_fixed_clks = ARRAY_SIZE(ipq9574_output_clks),
++};
++
++static const struct ipq_cmn_pll_data ipq5332_cmn_pll_data = {
++	.fixed_clks = ipq5332_output_clks,
++	.num_fixed_clks = ARRAY_SIZE(ipq5332_output_clks),
++};
++
+ /*
+  * CMN PLL has the single parent clock, which supports the several
+  * possible parent clock rates, each parent clock rate is reflected
+@@ -298,15 +324,20 @@
+ static int ipq_cmn_pll_register_clks(struct platform_device *pdev)
+ {
++	const struct ipq_cmn_pll_data *data;
+ 	const struct cmn_pll_fixed_output_clk *fixed_clk;
+ 	struct clk_hw_onecell_data *hw_data;
+ 	struct device *dev = &pdev->dev;
+ 	struct clk_hw *cmn_pll_hw;
+ 	unsigned int num_clks;
+ 	struct clk_hw *hw;
+ 	int ret, i;
+ 
+-	fixed_clk = ipq9574_output_clks;
+-	num_clks = ARRAY_SIZE(ipq9574_output_clks);
++	data = of_device_get_match_data(dev);
++	if (!data)
++		return -EINVAL;
++
++	fixed_clk = data->fixed_clks;
++	num_clks = data->num_fixed_clks;
+ 
+ 	hw_data = devm_kzalloc(dev, struct_size(hw_data, hws, num_clks + 1),
+ 			       GFP_KERNEL);
+@@ -417,5 +448,6 @@
+ static const struct of_device_id ipq_cmn_pll_clk_ids[] = {
+-	{ .compatible = "qcom,ipq9574-cmn-pll", },
++	{ .compatible = "qcom,ipq9574-cmn-pll", .data = &ipq9574_cmn_pll_data },
++	{ .compatible = "qcom,ipq5332-cmn-pll", .data = &ipq5332_cmn_pll_data },
+ 	{ }
+ };
+ MODULE_DEVICE_TABLE(of, ipq_cmn_pll_clk_ids);
+
+--- /dev/null
++++ b/include/dt-bindings/clock/qcom,ipq5332-cmn-pll.h
+@@ -0,0 +1,20 @@
++/* SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause) */
++/*
++ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
++ */
++
++#ifndef _DT_BINDINGS_CLK_QCOM_IPQ5332_CMN_PLL_H
++#define _DT_BINDINGS_CLK_QCOM_IPQ5332_CMN_PLL_H
++
++/* CMN PLL core clock. */
++#define IPQ5332_CMN_PLL_CLK			0
++
++/* The output clocks from CMN PLL of IPQ5332. */
++#define IPQ5332_XO_24MHZ_CLK			1
++#define IPQ5332_SLEEP_32KHZ_CLK			2
++#define IPQ5332_PCS_31P25MHZ_CLK		3
++#define IPQ5332_NSS_300MHZ_CLK			4
++#define IPQ5332_PPE_200MHZ_CLK			5
++#define IPQ5332_ETH_50MHZ_CLK			6
++
++#endif /* _DT_BINDINGS_CLK_QCOM_IPQ5332_CMN_PLL_H */

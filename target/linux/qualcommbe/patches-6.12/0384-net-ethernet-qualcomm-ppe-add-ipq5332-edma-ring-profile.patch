@@ -1,0 +1,56 @@
+From: OpenAI <noreply@openai.com>
+Subject: [PATCH] net: ethernet: qualcomm: add IPQ5332 EDMA ring profile
+
+Select the IPQ5332 EDMA ring layout when the parent PPE node uses the
+qcom,ipq5332-ppe compatible. Keep the existing IPQ9574 profile unchanged.
+
+--- a/drivers/net/ethernet/qualcomm/ppe/edma.c
++++ b/drivers/net/ethernet/qualcomm/ppe/edma.c
+@@ -10,1 +10,2 @@
+ #include <linux/of_irq.h>
++#include <linux/of.h>
+@@ -43,1 +44,26 @@
++/* IPQ5332 ring layout from the SoC EDMA integration. */
++static struct edma_ring_info ipq5332_rxfill_ring_info = {
++	.max_rings = 8,
++	.ring_start = 4,
++	.num_rings = 4,
++};
++
++static struct edma_ring_info ipq5332_rx_ring_info = {
++	.max_rings = 16,
++	.ring_start = 12,
++	.num_rings = 4,
++};
++
++static struct edma_ring_info ipq5332_tx_ring_info = {
++	.max_rings = 16,
++	.ring_start = 4,
++	.num_rings = 12,
++};
++
++static struct edma_ring_info ipq5332_txcmpl_ring_info = {
++	.max_rings = 16,
++	.ring_start = 4,
++	.num_rings = 12,
++};
++
+ /* Rx Fill ring info for IPQ9574. */
+@@ -82,1 +107,11 @@
++static struct edma_hw_info ipq5332_hw_info = {
++	.rxfill = &ipq5332_rxfill_ring_info,
++	.rx = &ipq5332_rx_ring_info,
++	.tx = &ipq5332_tx_ring_info,
++	.txcmpl = &ipq5332_txcmpl_ring_info,
++	.max_ports = 2,
++	.napi_budget_rx = 128,
++	.napi_budget_tx = 512,
++};
++
+ static int edma_clock_set_and_enable(struct device *dev,
+@@ -429,1 +465,4 @@
+-	edma_ctx->hw_info = &ipq9574_hw_info;
++	if (of_device_is_compatible(dev->of_node, "qcom,ipq5332-ppe"))
++		edma_ctx->hw_info = &ipq5332_hw_info;
++	else
++		edma_ctx->hw_info = &ipq9574_hw_info;

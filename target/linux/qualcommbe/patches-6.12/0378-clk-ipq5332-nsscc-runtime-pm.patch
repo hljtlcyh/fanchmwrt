@@ -1,0 +1,184 @@
+From: OpenAI <noreply@openai.com>
+Subject: [PATCH] clk: qcom: keep IPQ5332 NSSCC bus clocks active with runtime PM
+
+Add the GCC NSS interconnect clocks as runtime-PM managed clocks for
+NSSCC register access. Connect the UNIPHY parents through PCS clock
+outputs in the order required by the NSSCC RCG parent table.
+
+--- a/arch/arm64/boot/dts/qcom/ipq5332.dtsi
++++ b/arch/arm64/boot/dts/qcom/ipq5332.dtsi
+@@ -10,3 +10,4 @@
+ #include <dt-bindings/clock/qcom,ipq5332-gcc.h>
++#include <dt-bindings/net/qcom,ipq9574-pcs.h>
+ #include <dt-bindings/interconnect/qcom,ipq5332.h>
+ #include <dt-bindings/interrupt-controller/arm-gic.h>
+@@ -246,11 +247,24 @@
+ 			clocks = <&cmn_pll_nss_200m_clk>,
+ 				 <&cmn_pll_nss_300m_clk>,
+ 				 <&gcc GPLL0_OUT_AUX>,
+-				 <0>,
+-				 <0>,
+-				 <0>,
+-				 <0>,
+-				 <&xo_board>;
++				 <&pcs0 PCS_TX_CLK>,
++				 <&pcs0 PCS_RX_CLK>,
++				 <&pcs1 PCS_TX_CLK>,
++				 <&pcs1 PCS_RX_CLK>,
++				 <&xo_board>,
++				 <&gcc GCC_NSSNOC_NSSCC_CLK>,
++				 <&gcc GCC_NSSNOC_SNOC_CLK>,
++				 <&gcc GCC_NSSNOC_SNOC_1_CLK>,
++				 <&gcc GCC_SNOC_NSSNOC_CLK>,
++				 <&gcc GCC_SNOC_NSSNOC_1_CLK>,
++				 <&gcc GCC_IM_SLEEP_CLK>;
++			clock-names = "cmn_pll_nss_200m_clk", "cmn_pll_nss_300m_clk",
++				      "gcc_gpll0_out_aux", "uniphy0_nss_tx_clk",
++				      "uniphy0_nss_rx_clk", "uniphy1_nss_tx_clk",
++				      "uniphy1_nss_rx_clk", "xo_board_clk",
++				      "gcc_nssnoc_nsscc_clk", "gcc_nssnoc_snoc_clk",
++				      "gcc_nssnoc_snoc_1_clk", "gcc_snoc_nssnoc_clk",
++				      "gcc_snoc_nssnoc_1_clk", "gcc_im_sleep_clk";
+ 			#clock-cells = <1>;
+ 			#reset-cells = <1>;
+ 			#interconnect-cells = <1>;
+
+--- a/Documentation/devicetree/bindings/clock/qcom,ipq5332-nsscc.yaml
++++ b/Documentation/devicetree/bindings/clock/qcom,ipq5332-nsscc.yaml
+@@ -26,13 +26,40 @@ properties:
+   clocks:
++    minItems: 14
++    maxItems: 14
+     items:
+       - description: Common PLL nss clock 200M source
+       - description: Common PLL nss clock 300M source
+       - description: GCC GPLL0 out aux clock source
+-      - description: Uniphy0 NSS Rx clock source
+       - description: Uniphy0 NSS Tx clock source
+-      - description: Uniphy1 NSS Rx clock source
++      - description: Uniphy0 NSS Rx clock source
+       - description: Uniphy1 NSS Tx clock source
++      - description: Uniphy1 NSS Rx clock source
+       - description: Board XO source
++      - description: GCC NSSNOC NSSCC bus clock
++      - description: GCC NSSNOC SNOC bus clock
++      - description: GCC NSSNOC SNOC 1 bus clock
++      - description: GCC SNOC NSSNOC bus clock
++      - description: GCC SNOC NSSNOC 1 bus clock
++      - description: GCC IM sleep clock
++
++  clock-names:
++    minItems: 14
++    maxItems: 14
++    items:
++      - const: cmn_pll_nss_200m_clk
++      - const: cmn_pll_nss_300m_clk
++      - const: gcc_gpll0_out_aux
++      - const: uniphy0_nss_tx_clk
++      - const: uniphy0_nss_rx_clk
++      - const: uniphy1_nss_tx_clk
++      - const: uniphy1_nss_rx_clk
++      - const: xo_board_clk
++      - const: gcc_nssnoc_nsscc_clk
++      - const: gcc_nssnoc_snoc_clk
++      - const: gcc_nssnoc_snoc_1_clk
++      - const: gcc_snoc_nssnoc_clk
++      - const: gcc_snoc_nssnoc_1_clk
++      - const: gcc_im_sleep_clk
+ 
+   '#power-domain-cells': false
+   '#interconnect-cells':
+@@ -41,4 +68,5 @@ required:
+   - compatible
+   - clocks
++  - clock-names
+ 
+ unevaluatedProperties: false
+
+--- a/drivers/clk/qcom/nsscc-ipq5332.c
++++ b/drivers/clk/qcom/nsscc-ipq5332.c
+@@ -9,7 +9,9 @@
+ #include <linux/interconnect-provider.h>
+ #include <linux/module.h>
+ #include <linux/platform_device.h>
++#include <linux/pm.h>
+ #include <linux/pm_clock.h>
++#include <linux/pm_runtime.h>
+ #include <linux/regmap.h>
+ 
+ #include <dt-bindings/clock/qcom,ipq5332-nsscc.h>
+@@ -1033,13 +1035,73 @@
+ static int nss_cc_ipq5332_probe(struct platform_device *pdev)
+ {
+-	return qcom_cc_probe(pdev, &nss_cc_ipq5332_desc);
++	struct device *dev = &pdev->dev;
++	struct regmap *regmap;
++	int ret;
++
++	ret = devm_pm_runtime_enable(dev);
++	if (ret)
++		return ret;
++
++	ret = devm_pm_clk_create(dev);
++	if (ret)
++		return ret;
++
++	ret = pm_clk_add(dev, "gcc_nssnoc_nsscc_clk");
++	if (ret)
++		return ret;
++
++	ret = pm_clk_add(dev, "gcc_nssnoc_snoc_clk");
++	if (ret)
++		return ret;
++
++	ret = pm_clk_add(dev, "gcc_nssnoc_snoc_1_clk");
++	if (ret)
++		return ret;
++
++	ret = pm_clk_add(dev, "gcc_snoc_nssnoc_clk");
++	if (ret)
++		return ret;
++
++	ret = pm_clk_add(dev, "gcc_snoc_nssnoc_1_clk");
++	if (ret)
++		return ret;
++
++	ret = pm_clk_add(dev, "gcc_im_sleep_clk");
++	if (ret)
++		return ret;
++
++	ret = pm_runtime_resume_and_get(dev);
++	if (ret < 0)
++		return ret;
++
++	regmap = qcom_cc_map(pdev, &nss_cc_ipq5332_desc);
++	if (IS_ERR(regmap)) {
++		ret = PTR_ERR(regmap);
++		goto err_put_rpm;
++	}
++
++	ret = qcom_cc_really_probe(dev, &nss_cc_ipq5332_desc, regmap);
++	if (ret)
++		goto err_put_rpm;
++
++	pm_runtime_put(dev);
++	return 0;
++
++err_put_rpm:
++	pm_runtime_put(dev);
++	return ret;
+ }
+ 
++static const struct dev_pm_ops nss_cc_ipq5332_pm_ops = {
++	SET_RUNTIME_PM_OPS(pm_clk_suspend, pm_clk_resume, NULL)
++};
++
+ static struct platform_driver nss_cc_ipq5332_driver = {
+ 	.probe = nss_cc_ipq5332_probe,
+ 	.driver = {
+ 		.name = "qcom,ipq5332-nsscc",
++		.pm = &nss_cc_ipq5332_pm_ops,
+ 		.of_match_table = nss_cc_ipq5332_match_table,
+ 		.sync_state = icc_sync_state,
+ 	},
+ };

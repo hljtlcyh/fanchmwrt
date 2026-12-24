@@ -1,0 +1,311 @@
+name: BE6500 IPQ53xx RAM test and kernel validation
+
+on:
+  push:
+    branches:
+      - be6500-fanchmwrt-25.12.7
+    paths:
+      - '.github/workflows/build-be6500.yml'
+      - 'include/**'
+      - 'config/**'
+      - 'scripts/**'
+      - 'tools/**'
+      - 'toolchain/**'
+      - 'package/**'
+      - 'Makefile'
+      - 'rules.mk'
+      - 'target/linux/Makefile'
+      - 'target/linux/generic/**'
+      - 'target/linux/qualcommbe/**'
+      - '!target/linux/qualcommbe/ipq95xx/**'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Build RAM test image or only validate kernel and DTB
+        type: choice
+        options:
+          - ram
+          - kernel
+        default: ram
+
+permissions:
+  contents: read
+
+concurrency:
+  group: be6500-kernel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ipq53xx:
+    if: github.ref == 'refs/heads/be6500-fanchmwrt-25.12.7' && github.event_name == 'workflow_dispatch' && inputs.mode == 'kernel'
+    name: Build IPQ53xx kernel, selected kmods and BE6500 DTB
+    permissions:
+      contents: read
+      packages: read
+      actions: write
+    uses: openwrt/actions-shared-workflows/.github/workflows/reusable_build.yml@main
+    with:
+      container_name: toolchain
+      target: qualcommbe
+      subtarget: ipq53xx
+      build_kernel: true
+      build_dtb: true
+      check: false
+
+  ram-test:
+    if: github.ref == 'refs/heads/be6500-fanchmwrt-25.12.7' && (github.event_name == 'push' || inputs.mode == 'ram')
+    name: Build JDCloud BE6500 RAM-only FIT
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    container:
+      image: ghcr.io/openwrt/tools:latest
+      options: --privileged --pid=host
+    permissions:
+      contents: read
+      packages: read
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/openwrt/.ccache
+      CCACHE_MAXSIZE: 2G
+    steps:
+      - name: Free space on ephemeral GitHub runner
+        shell: sh -c "nsenter -t 1 -a sh -e /home/runner/$(echo {0} | sed s#^/__w#work#)"
+        env:
+          DELETE_DIR: /usr/local/lib/android /usr/local/.ghcup /usr/share/dotnet /usr/share/swift
+        run: |
+          mkdir -p /empty
+          for dir in $DELETE_DIR; do
+            if [ -d "$dir" ]; then
+              sudo rsync -a --delete /empty/ "$dir"
+            fi
+          done
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          path: openwrt
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Restore downloads
+        id: dl
+        uses: actions/cache/restore@v6
+        continue-on-error: true
+        with:
+          path: openwrt/dl
+          key: dl-be6500-ipq53xx-${{ github.sha }}
+          restore-keys: dl-be6500-ipq53xx-
+
+      - name: Restore compiler cache
+        id: ccache
+        uses: actions/cache/restore@v6
+        continue-on-error: true
+        with:
+          path: openwrt/.ccache
+          key: ccache-ram-qualcommbe-ipq53xx-${{ github.sha }}
+          restore-keys: |
+            ccache-ram-qualcommbe-ipq53xx-
+            ccache-kernel-qualcommbe-ipq53xx-
+
+      - name: Prepare buildbot workspace
+        run: chown -R buildbot:buildbot openwrt
+
+      - name: Prepare prebuilt tools
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: |
+          mkdir -p staging_dir build_dir dl .ccache
+          ln -s /prebuilt_tools/staging_dir/host staging_dir/host
+          ln -s /prebuilt_tools/build_dir/host build_dir/host
+          ./scripts/ext-tools.sh --refresh
+          # Rebuild elfutils and gnulib from this checkout; the prebuilt image's
+          # cached generated obstack.h is malformed (#if with no expression).
+          rm -rf build_dir/host/elfutils-0.197 build_dir/host/gnulib-*
+          rm -rf staging_dir/host/share/gnulib staging_dir/host/bin/gnulib-tool
+
+      - name: Select only BE6500 IPQ53xx and embedded initramfs
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: |
+          cat > .config <<'EOF'
+          CONFIG_TARGET_qualcommbe=y
+          CONFIG_TARGET_qualcommbe_ipq53xx=y
+          CONFIG_TARGET_qualcommbe_ipq53xx_DEVICE_jdcloud_be6500_ram=y
+          CONFIG_DEVEL=y
+          CONFIG_CCACHE=y
+          CONFIG_KERNEL_WERROR=y
+          CONFIG_TARGET_ROOTFS_INITRAMFS=y
+          CONFIG_TARGET_INITRAMFS_FORCE=y
+          CONFIG_TARGET_INITRAMFS_COMPRESSION_NONE=y
+          CONFIG_PACKAGE_kmod-dsa-qca8k=y
+          # CONFIG_TARGET_ROOTFS_SQUASHFS is not set
+          # CONFIG_TARGET_ROOTFS_EXT4FS is not set
+          # CONFIG_TARGET_ROOTFS_UBIFS is not set
+          # CONFIG_TARGET_ROOTFS_INITRAMFS_SEPARATE is not set
+          EOF
+          # fwxd uses SQLite, libcurl and libmosquitto; register the pinned
+          # packages feed before Kconfig resolves package dependencies.
+          ./scripts/feeds update packages luci fanchmwrt
+          ./scripts/feeds install -a -p packages
+          ./scripts/feeds install -a -p luci
+          ./scripts/feeds install -a -p fanchmwrt
+          cat >> .config <<'EOF'
+          CONFIG_PACKAGE_luci=y
+          CONFIG_PACKAGE_luci-theme-fanchmwrt=y
+          CONFIG_PACKAGE_kmod-fwx=y
+          CONFIG_PACKAGE_kmod-fwx-urlfilter=y
+          CONFIG_PACKAGE_qosd=y
+          CONFIG_PACKAGE_urlfilterd=y
+          CONFIG_PACKAGE_luci-app-fwx-appfilter=y
+          CONFIG_PACKAGE_luci-app-fwx-qos=y
+          CONFIG_PACKAGE_luci-app-fwx-topology=y
+          CONFIG_PACKAGE_luci-app-fwx-urlfilter=y
+          CONFIG_PACKAGE_luci-app-fwx-dashboard=y
+          CONFIG_PACKAGE_luci-app-fwx-feature=y
+          CONFIG_PACKAGE_luci-app-fwx-macfilter=y
+          CONFIG_PACKAGE_luci-app-fwx-network=y
+          CONFIG_PACKAGE_luci-app-fwx-record=y
+          CONFIG_PACKAGE_luci-app-fwx-resources=y
+          CONFIG_PACKAGE_luci-app-fwx-user=y
+          CONFIG_PACKAGE_luci-app-fwx-dashboard-setting=y
+          CONFIG_PACKAGE_luci-app-fwx-session-stat=y
+          CONFIG_PACKAGE_luci-app-fwx-user-record=y
+          CONFIG_PACKAGE_luci-app-fwx-system=y
+          CONFIG_PACKAGE_luci-app-fwx-mac-blacklist=y
+          CONFIG_PACKAGE_luci-app-fwx-record-whitelist=y
+          CONFIG_PACKAGE_luci-app-fwx-traffic-stat=y
+          CONFIG_PACKAGE_luci-app-fwx-firewall=y
+          CONFIG_PACKAGE_luci-app-fwx-wireless=y
+          EOF
+          make defconfig
+          for symbol in \
+            CONFIG_PACKAGE_fwxd \
+            CONFIG_PACKAGE_kmod-fwx \
+            CONFIG_PACKAGE_kmod-fwx-urlfilter \
+            CONFIG_PACKAGE_qosd \
+            CONFIG_PACKAGE_urlfilterd \
+            CONFIG_PACKAGE_luci-app-fwx-appfilter \
+            CONFIG_PACKAGE_luci-app-fwx-qos \
+            CONFIG_PACKAGE_luci-app-fwx-topology \
+            CONFIG_PACKAGE_luci-app-fwx-urlfilter \
+            CONFIG_PACKAGE_luci-app-fwx-dashboard \
+            CONFIG_PACKAGE_luci-app-fwx-feature \
+            CONFIG_PACKAGE_luci-app-fwx-macfilter \
+            CONFIG_PACKAGE_luci-app-fwx-network \
+            CONFIG_PACKAGE_luci-app-fwx-record \
+            CONFIG_PACKAGE_luci-app-fwx-resources \
+            CONFIG_PACKAGE_luci-app-fwx-user \
+            CONFIG_PACKAGE_luci-app-fwx-dashboard-setting \
+            CONFIG_PACKAGE_luci-app-fwx-session-stat \
+            CONFIG_PACKAGE_luci-app-fwx-user-record \
+            CONFIG_PACKAGE_luci-app-fwx-system \
+            CONFIG_PACKAGE_luci-app-fwx-mac-blacklist \
+            CONFIG_PACKAGE_luci-app-fwx-record-whitelist \
+            CONFIG_PACKAGE_luci-app-fwx-traffic-stat \
+            CONFIG_PACKAGE_luci-app-fwx-firewall \
+            CONFIG_PACKAGE_luci-app-fwx-wireless \
+            CONFIG_PACKAGE_libfwx_common \
+            CONFIG_PACKAGE_libsqlite3 \
+            CONFIG_PACKAGE_libcurl \
+            CONFIG_TARGET_qualcommbe \
+            CONFIG_TARGET_qualcommbe_ipq53xx \
+            CONFIG_TARGET_qualcommbe_ipq53xx_DEVICE_jdcloud_be6500_ram \
+            CONFIG_TARGET_ROOTFS_INITRAMFS \
+            CONFIG_TARGET_INITRAMFS_FORCE \
+            CONFIG_PACKAGE_kmod-qcom-ppe \
+            CONFIG_PACKAGE_kmod-dsa-qca8k; do
+            grep -Fxq "$symbol=y" .config || { echo "Required config missing: $symbol"; exit 1; }
+          done
+          grep -Eq '^CONFIG_PACKAGE_libmosquitto-(ssl|nossl)=y' .config || { echo "Required libmosquitto provider missing"; exit 1; }
+          if grep -Eq '^CONFIG_(TARGET_MULTI_PROFILE|TARGET_qualcommbe_ipq95xx|TARGET_ROOTFS_INITRAMFS_SEPARATE|TARGET_ROOTFS_SQUASHFS|TARGET_ROOTFS_EXT4FS|TARGET_ROOTFS_UBIFS)=y$' .config; then
+            echo "Unexpected target or non-RAM image configuration"
+            exit 1
+          fi
+          ./scripts/diffconfig.sh
+
+      - name: Build tools
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: make tools/install -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+
+      - name: Build toolchain
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: make toolchain/install -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+
+      - name: Build BE6500 initramfs FIT
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: make -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+
+      - name: Validate and collect RAM-only image
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: |
+          shopt -s nullglob
+          output=bin/targets/qualcommbe/ipq53xx
+          fits=("$output"/*jdcloud_be6500_ram-initramfs-uImage.itb)
+          dtbs=(build_dir/target-*/linux-qualcommbe_ipq53xx/image-ipq5332-jdcloud-be6500.dtb)
+          forbidden=("$output"/*factory* "$output"/*sysupgrade*)
+          if [ "${#fits[@]}" -ne 1 ] || [ "${#dtbs[@]}" -ne 1 ]; then
+            echo "Expected exactly one BE6500 initramfs FIT and one matching DTB"
+            ls -la "$output" || true
+            exit 1
+          fi
+          if [ "${#forbidden[@]}" -ne 0 ]; then
+            echo "Unexpected installable image; do not publish"
+            exit 1
+          fi
+          mkdir -p ram-artifacts
+          cp "${fits[0]}" ram-artifacts/
+          cp "${dtbs[0]}" ram-artifacts/
+          staging_dir/host/bin/mkimage -l "${fits[0]}" > ram-artifacts/fit-info.txt
+          cat ram-artifacts/fit-info.txt
+          grep -Fq 'Linux-6.12' ram-artifacts/fit-info.txt
+          grep -Fq 'jdcloud_be6500_ram device tree blob' ram-artifacts/fit-info.txt
+          grep -aFq 'jdcloud,be6500' "${dtbs[0]}"
+          cp .config ram-artifacts/build-config.txt
+          git rev-parse HEAD > ram-artifacts/source-commit.txt
+          (
+            cd ram-artifacts
+            sha256sum -- *.itb *.dtb > sha256sums
+            cat sha256sums
+          )
+          printf '%s\n' \
+            'Experimental RAM-only boot test; not hardware-validated.' \
+            'Do not flash to eMMC, edit GPT, or use sysupgrade.' \
+            'Stock and post-flash storage layouts are distinct and unvalidated.' \
+            'Wireless and USB are excluded from this test.' \
+            > ram-artifacts/README.txt
+
+      - name: Upload BE6500 RAM test artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-IPQ53XX-RAM-TEST-NOT-FOR-FLASHING
+          path: openwrt/ram-artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-IPQ53XX-failure-logs
+          path: openwrt/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Save downloads for next run
+        if: always() && steps.dl.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: openwrt/dl
+          key: dl-be6500-ipq53xx-${{ github.sha }}
+
+      - name: Save compiler cache for next run
+        if: always() && steps.ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: openwrt/.ccache
+          key: ccache-ram-qualcommbe-ipq53xx-${{ github.sha }}

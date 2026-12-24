@@ -1,0 +1,81 @@
+From: OpenAI <noreply@openai.com>
+Subject: [PATCH] net: ethernet: qualcomm: set IPQ5332 BM flow-control policy
+
+The IPQ5332 MPPE profile does not enable BM pause flow control on the
+two front-panel PPE ports. Keep flow control enabled for EDMA BM ports
+and preserve the existing IPQ9574 behavior.
+
+--- a/drivers/net/ethernet/qualcomm/ppe/ppe_config.c
++++ b/drivers/net/ethernet/qualcomm/ppe/ppe_config.c
+@@ -30,6 +30,7 @@
+  * @resume_offset: Resume offset from the threshold value.
+  * @resume_ceil: Ceil to resume from the back pressure state.
+  * @dynamic: Dynamic threshold used or not.
++ * @flow_control: Enable flow control for this BM port range.
+  *
+  * The is for configuring the threshold that impacts the port
+  * flow control.
+@@ -44,6 +45,7 @@
+ 	unsigned int resume_offset;
+ 	unsigned int resume_ceil;
+ 	bool dynamic;
++	bool flow_control;
+ };
+ 
+ /**
+@@ -180,6 +182,7 @@
+ 		.resume_offset	= 8,
+ 		.resume_ceil	= 0,
+ 		.dynamic	= true,
++		.flow_control	= true,
+ 	},
+ 	{
+ 		/* Buffer configuration for the BM port ID 1-7 of EDMA. */
+@@ -192,6 +195,7 @@
+ 		.resume_offset	= 36,
+ 		.resume_ceil	= 0,
+ 		.dynamic	= true,
++		.flow_control	= true,
+ 	},
+ 	{
+ 		/* Buffer configuration for the BM port ID 8-13 of PPE ports. */
+@@ -204,6 +208,7 @@
+ 		.resume_offset	= 36,
+ 		.resume_ceil	= 0,
+ 		.dynamic	= true,
++		.flow_control	= true,
+ 	},
+ 	{
+ 		/* Buffer configuration for the BM port ID 14 of EIP. */
+@@ -216,6 +221,7 @@
+ 		.resume_offset	= 36,
+ 		.resume_ceil	= 0,
+ 		.dynamic	= true,
++		.flow_control	= true,
+ 	},
+ };
+ 
+@@ -226,12 +232,14 @@
+ 		.pre_alloc = 12, .in_fly_buf = 40, .ceil = 30,
+ 		.weight = 7, .resume_offset = 5, .resume_ceil = 20,
+ 		.dynamic = true,
++		.flow_control = true,
+ 	},
+ 	{
+ 		.port_id_start = 8, .port_id_end = 9,
+ 		.pre_alloc = 12, .in_fly_buf = 128, .ceil = 48,
+ 		.weight = 7, .resume_offset = 5, .resume_ceil = 20,
+ 		.dynamic = true,
++		.flow_control = false,
+ 	},
+ };
+ 
+@@ -1651,6 +1659,8 @@
+ 	/* Enable BM port flow control. */
+ 	reg = PPE_BM_PORT_FC_MODE_ADDR + PPE_BM_PORT_FC_MODE_INC * bm_port_id;
+ 
++	if (!port_cfg.flow_control)
++		return regmap_clear_bits(ppe_dev->regmap, reg, PPE_BM_PORT_FC_MODE_EN);
+ 	return regmap_set_bits(ppe_dev->regmap, reg, PPE_BM_PORT_FC_MODE_EN);
+ }
+ 

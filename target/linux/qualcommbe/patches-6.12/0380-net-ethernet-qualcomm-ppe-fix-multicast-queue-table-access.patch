@@ -1,0 +1,31 @@
+From: Luo Jie <jie.luo@oss.qualcomm.com>
+Subject: [PATCH] net: ethernet: qualcomm: ppe: Fix multicast queue table access
+
+PPE queues 0-255 are unicast queues and queues from 256 onwards are
+multicast queues. The multicast queue configuration table is indexed
+from zero and each entry contains three words. Convert the global queue
+ID to a table-relative index and access only the three words in an entry.
+
+--- a/drivers/net/ethernet/qualcomm/ppe/ppe_config.c
++++ b/drivers/net/ethernet/qualcomm/ppe/ppe_config.c
+@@ -1474,6 +1474,6 @@ static int ppe_config_qm(struct ppe_device *ppe_dev)
+ {
+ 	const struct ppe_qm_queue_config *queue_cfg;
+ 	int ret, i, queue_id, queue_cfg_count;
+-	u32 reg, multicast_queue_cfg[5];
++	u32 reg, multicast_queue_cfg[3];
+ 	u32 unicast_queue_cfg[4];
+ 	u32 group_cfg[3];
+@@ -1530,8 +1530,11 @@ static int ppe_config_qm(struct ppe_device *ppe_dev)
+ 				if (ret)
+ 					goto qm_config_fail;
+ 			} else {
++				int mc_queue_id = queue_id -
++					PPE_AC_UNICAST_QUEUE_CFG_TBL_ENTRIES;
++
+ 				reg = PPE_AC_MULTICAST_QUEUE_CFG_TBL_ADDR +
+-				      PPE_AC_MULTICAST_QUEUE_CFG_TBL_INC * queue_id;
++				      PPE_AC_MULTICAST_QUEUE_CFG_TBL_INC * mc_queue_id;
+ 
+ 				ret = regmap_bulk_read(ppe_dev->regmap, reg,
+ 						       multicast_queue_cfg,

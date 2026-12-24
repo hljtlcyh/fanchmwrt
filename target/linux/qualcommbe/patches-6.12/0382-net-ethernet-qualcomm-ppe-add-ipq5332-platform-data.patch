@@ -1,0 +1,211 @@
+From: OpenAI <noreply@openai.com>
+Subject: [PATCH] net: ethernet: qualcomm: add IPQ5332 PPE platform data
+
+Add the IPQ5332 PPE clock, port, BM, QM and scheduler configuration
+using the per-SoC hooks from the preceding patch.
+
+In addition to the four PPE functional paths, request both NSSNOC-to-SNOC
+ICC clock-gate paths exposed by the IPQ5332 GCC ICC provider. This addresses
+the EDMA-to-system-memory path review concern; hardware validation remains
+required.
+
+The IPQ5332 hardware values are based on Qualcomm QSDK 14.0.1595.1665.
+
+--- a/drivers/net/ethernet/qualcomm/ppe/ppe.c
++++ b/drivers/net/ethernet/qualcomm/ppe/ppe.c
+@@ -32,6 +32,16 @@
+ /* ICC clocks for enabling PPE device. The avg_bw and peak_bw with value 0
+  * will be updated by the clock rate of PPE.
+  */
++/* IPQ5332 PPE and NSSNOC-to-SNOC interconnect paths. */
++static const struct icc_bulk_data ipq5332_icc_data[] = {
++	{ .name = "ppe", .avg_bw = 0, .peak_bw = 0 },
++	{ .name = "ppe_cfg", .avg_bw = 0, .peak_bw = 0 },
++	{ .name = "qos_gen", .avg_bw = 6000, .peak_bw = 6000 },
++	{ .name = "timeout_ref", .avg_bw = 6000, .peak_bw = 6000 },
++	{ .name = "nssnoc_snoc", .avg_bw = 6000, .peak_bw = 6000 },
++	{ .name = "nssnoc_snoc_1", .avg_bw = 6000, .peak_bw = 6000 },
++};
++
+ static const struct icc_bulk_data ipq9574_icc_data[] = {
+ 	{
+ 		.name = "ppe",
+@@ -70,6 +80,14 @@
+ 	},
+ };
+ 
++static const struct ppe_plat_data ipq5332_ppe_data = {
++	.soc_cfg = &ipq5332_soc_config,
++	.icc_data = ipq5332_icc_data,
++	.ppe_clk_rate = 200000000,
++	.num_icc = ARRAY_SIZE(ipq5332_icc_data),
++	.num_ports = 3,
++};
++
+ static const struct ppe_plat_data ipq9574_ppe_data = {
+ 	.soc_cfg = &ipq9574_soc_config,
+ 	.icc_data = ipq9574_icc_data,
+@@ -251,6 +269,7 @@
+ }
+ 
+ static const struct of_device_id qcom_ppe_of_match[] = {
++	{ .compatible = "qcom,ipq5332-ppe", .data = &ipq5332_ppe_data },
+ 	{ .compatible = "qcom,ipq9574-ppe", .data = &ipq9574_ppe_data },
+ 	{}
+ };
+--- a/drivers/net/ethernet/qualcomm/ppe/ppe_config.c
++++ b/drivers/net/ethernet/qualcomm/ppe/ppe_config.c
+@@ -160,6 +160,9 @@
+ /* Assign the share buffer number 1550 to group 0 by default. */
+ static const int ipq9574_ppe_bm_group_config = 1550;
+ 
++/* IPQ5332 BM group0 shared buffer limit. */
++static const int ipq5332_ppe_bm_group_config = 360;
++
+ /* The buffer configurations per PPE port. There are 15 BM ports and
+  * 4 BM groups supported by PPE. BM port (0-7) is for EDMA port 0,
+  * BM port (8-13) is for PPE physical port 1-6 and BM port 14 is for
+@@ -216,9 +219,28 @@
+ 	},
+ };
+ 
++/* IPQ5332: BM ports 0-7 serve EDMA, ports 8-9 serve front-panel ports. */
++static const struct ppe_bm_port_config ipq5332_ppe_bm_port_config[] = {
++	{
++		.port_id_start = 0, .port_id_end = 7,
++		.pre_alloc = 12, .in_fly_buf = 40, .ceil = 30,
++		.weight = 7, .resume_offset = 5, .resume_ceil = 20,
++		.dynamic = true,
++	},
++	{
++		.port_id_start = 8, .port_id_end = 9,
++		.pre_alloc = 12, .in_fly_buf = 128, .ceil = 48,
++		.weight = 7, .resume_offset = 5, .resume_ceil = 20,
++		.dynamic = true,
++	},
++};
++
+ /* Default QM group settings for IPQ9754. */
+ static const int ipq9574_ppe_qm_group_config = 2000;
+ 
++/* IPQ5332 QM group0 buffer limit. */
++static const int ipq5332_ppe_qm_group_config = 500;
++
+ /* Default QM settings for unicast and multicast queues for IPQ9754. */
+ static const struct ppe_qm_queue_config ipq9574_ppe_qm_queue_config[] = {
+ 	{
+@@ -243,6 +265,20 @@
+ 	},
+ };
+ 
++/* IPQ5332 unicast and multicast queue thresholds. */
++static const struct ppe_qm_queue_config ipq5332_ppe_qm_queue_config[] = {
++	{
++		.queue_start = 0, .queue_end = 255,
++		.prealloc_buf = 0, .ceil = 300, .weight = 7,
++		.resume_offset = 18, .dynamic = true,
++	},
++	{
++		.queue_start = 256, .queue_end = 299,
++		.prealloc_buf = 0, .ceil = 50, .weight = 0,
++		.resume_offset = 18, .dynamic = false,
++	},
++};
++
+ /* Scheduler configuration for the assigning and releasing buffers for the
+  * packet passing through PPE, which is different per SoC.
+  */
+@@ -349,6 +385,42 @@
+ 	{1, 1, 7, 0, 0},
+ };
+ 
++/* IPQ5332 BM arbitration; the invalid final slot is part of the 32 slots. */
++static const struct ppe_scheduler_bm_config ipq5332_ppe_sch_bm_config[] = {
++	{true, false, 2, false, 0},
++	{true, true,  0, false, 0},
++	{true, false, 1, false, 0},
++	{true, true,  1, false, 0},
++	{true, false, 2, false, 0},
++	{true, true,  2, false, 0},
++	{true, false, 0, false, 0},
++	{true, true,  0, false, 0},
++	{true, false, 2, false, 0},
++	{true, true,  1, false, 0},
++	{true, false, 1, false, 0},
++	{true, true,  2, false, 0},
++	{true, false, 0, false, 0},
++	{true, true,  0, false, 0},
++	{true, false, 1, false, 0},
++	{true, true,  1, false, 0},
++	{true, false, 2, false, 0},
++	{true, true,  2, false, 0},
++	{true, false, 1, false, 0},
++	{true, true,  0, false, 0},
++	{true, false, 2, false, 0},
++	{true, true,  1, false, 0},
++	{true, false, 0, false, 0},
++	{true, true,  2, false, 0},
++	{true, false, 2, false, 0},
++	{true, true,  0, false, 0},
++	{true, false, 1, false, 0},
++	{true, true,  1, false, 0},
++	{true, false, 0, false, 0},
++	{true, true,  2, false, 0},
++	{true, false, 1, false, 0},
++	{false, false, 0, false, 0},
++};
++
+ /* Scheduler configuration for dispatching packet on PPE queues, which
+  * is different per SoC.
+  */
+@@ -414,6 +486,20 @@
+ 	{0x98, 6, 5, 1, 2},
+ };
+ 
++/* IPQ5332 QM arbitration; enqueue bitmap is zero in every slot. */
++static const struct ppe_scheduler_qm_config ipq5332_ppe_sch_qm_config[] = {
++	{0x0, 0x2, 0, false, 0x0},
++	{0x0, 0x1, 2, false, 0x0},
++	{0x0, 0x0, 1, false, 0x0},
++	{0x0, 0x0, 2, false, 0x0},
++	{0x0, 0x1, 0, false, 0x0},
++	{0x0, 0x2, 1, false, 0x0},
++	{0x0, 0x0, 2, false, 0x0},
++	{0x0, 0x0, 1, false, 0x0},
++	{0x0, 0x0, 2, false, 0x0},
++	{0x0, 0x0, 1, false, 0x0},
++};
++
+ static const struct ppe_scheduler_port_config ppe_port_sch_config[] = {
+ 	{
+ 		.port		= 0,
+@@ -810,6 +896,19 @@
+ 	},
+ };
+ 
++const struct ppe_soc_config ipq5332_soc_config = {
++	.bm_group_config = ipq5332_ppe_bm_group_config,
++	.bm_port_config = ipq5332_ppe_bm_port_config,
++	.bm_port_config_cnt = ARRAY_SIZE(ipq5332_ppe_bm_port_config),
++	.qm_group_config = ipq5332_ppe_qm_group_config,
++	.qm_queue_config = ipq5332_ppe_qm_queue_config,
++	.qm_queue_config_cnt = ARRAY_SIZE(ipq5332_ppe_qm_queue_config),
++	.sch_bm_config = ipq5332_ppe_sch_bm_config,
++	.sch_bm_config_cnt = ARRAY_SIZE(ipq5332_ppe_sch_bm_config),
++	.sch_qm_config = ipq5332_ppe_sch_qm_config,
++	.sch_qm_config_cnt = ARRAY_SIZE(ipq5332_ppe_sch_qm_config),
++};
++
+ const struct ppe_soc_config ipq9574_soc_config = {
+ 	.bm_group_config = ipq9574_ppe_bm_group_config,
+ 	.bm_port_config = ipq9574_ppe_bm_port_config,
+--- a/drivers/net/ethernet/qualcomm/ppe/ppe_config.h
++++ b/drivers/net/ethernet/qualcomm/ppe/ppe_config.h
+@@ -305,6 +305,7 @@
+ 	unsigned int sch_qm_config_cnt;
+ };
+ 
++extern const struct ppe_soc_config ipq5332_soc_config;
+ extern const struct ppe_soc_config ipq9574_soc_config;
+ 
+ int ppe_hw_config(struct ppe_device *ppe_dev,
