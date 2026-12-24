@@ -43,7 +43,7 @@ HOST_MAKE_FLAGS += \
 define Host/Bootstrap
 	( \
 		cd $(HOST_BUILD_DIR); \
-		sed -i 's/^gl_EARLY$/GL_EARLY/; s/^gl_INIT$/GL_INIT/' configure.ac; \
+		sed -i 's/^gl_EARLY$$/GL_EARLY/; s/^gl_INIT$$/GL_INIT/' configure.ac; \
 		$(AM_TOOL_PATHS) AUTOPOINT="$(TRUE)" GTKDOCIZE="$(TRUE)" \
 		./bootstrap \
 			--bootstrap-sync \
