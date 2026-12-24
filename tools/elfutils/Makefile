@@ -90,7 +90,7 @@ HOST_MAKE_FLAGS += \
 	REPLACE_OBSTACK=0 REPLACE_OBSTACK_PRINTF=0 \
 	bin_PROGRAMS='$(PKG_PROGRAMS)' EXEEXT=
 
-HOST_CPPFLAGS += "'-I$$$$(top_srcdir)/lib'"
+HOST_CPPFLAGS += -I$(HOST_BUILD_DIR)/lib
 
 ifeq ($(HOST_OS),Darwin)
   HOST_CFLAGS += -I/opt/homebrew/include

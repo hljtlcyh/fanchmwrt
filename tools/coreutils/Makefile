@@ -43,7 +43,7 @@ HOST_MAKE_FLAGS += \
 define Host/Bootstrap
 	( \
 		cd $(HOST_BUILD_DIR); \
-		sed -i 's/^gl_EARLY$/GL_EARLY/; s/^gl_INIT$/GL_INIT/' configure.ac; \
+		sed -i 's/^gl_EARLY$$/GL_EARLY/; s/^gl_INIT$$/GL_INIT/' configure.ac; \
 		grep -qx 'GL_EARLY' configure.ac && grep -qx 'GL_INIT' configure.ac || { echo 'Coreutils Gnulib macro prefix conversion failed'; exit 1; }; \
 		$(AM_TOOL_PATHS) AUTOPOINT="$(TRUE)" GTKDOCIZE="$(TRUE)" \
 		./bootstrap \

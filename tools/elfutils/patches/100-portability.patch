@@ -24,6 +24,9 @@
  
 +gl_INIT
 +
++# Ensure the imported obstack module substitutes SMALL_PTRDIFF_T.
++gl_FUNC_OBSTACK
++
  saved_LIBS="$LIBS"
  AC_SEARCH_LIBS([argp_parse], [argp])
  LIBS="$saved_LIBS"
