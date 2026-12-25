@@ -1,13 +1,10 @@
 --- a/lib/obstack.in.h
 +++ b/lib/obstack.in.h
-@@ -139,7 +139,12 @@
+@@ -139,7 +139,7 @@
     If ptrdiff_t is narrower than a pointer (e.g., the AS/400), play it
     safe and compute the alignment relative to B.  Otherwise, use the
     faster strategy of computing the alignment through uintptr_t.  */
 -#if @SMALL_PTRDIFF_T@
-+/* gl_FUNC_OBSTACK only sets SMALL_PTRDIFF_T when obstack itself must be
-+   replaced. On glibc hosts the substitution is empty, which otherwise
-+   produces an invalid bare "#if". An empty value means false here. */
 +#if @SMALL_PTRDIFF_T@0
  # define __PTR_ALIGN(B, P, A) \
     ((B) + (((P) - (B) + (A)) & ~(A)))
