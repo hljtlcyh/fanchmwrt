@@ -324,7 +324,20 @@ jobs:
           check_kernel_symbol CONFIG_QRTR
           check_kernel_symbol CONFIG_QRTR_MHI
 
-          grep -E '^(CONFIG_(IPQ_NSSCC_5332|IPQ_NSSCC_QCA8K|QCOM_PPE|PCS_QCOM_IPQ9574|NET_DSA_QCA8K|NET_DSA_TAG_QCA|MDIO_BUS|PHYLIB|MHI_BUS|QRTR|QRTR_MHI)=(y|m))
+          grep -E '^(CONFIG_(IPQ_NSSCC_5332|IPQ_NSSCC_QCA8K|QCOM_PPE|PCS_QCOM_IPQ9574|NET_DSA_QCA8K|NET_DSA_TAG_QCA|MDIO_BUS|PHYLIB|MHI_BUS|QRTR|QRTR_MHI)=(y|m))$' "$kernel_config" > ram-artifacts/network-kernel-config.txt
+          find build_dir/target-* -type f \
+            \( -name 'nsscc-qca8k.ko' -o -name 'qcom-ppe.ko' \
+            -o -name 'pcs-qcom-ipq9574.ko' -o -name 'qca8k.ko' \
+            -o -name 'tag_qca.ko' -o -name 'mhi.ko' \
+            -o -name 'qrtr.ko' -o -name 'qrtr-mhi.ko' \
+            -o -name 'ath12k.ko' -o -name 'qmi_helpers.ko' \
+            | sort > ram-artifacts/network-modules.txt
+          for module in mhi.ko qrtr.ko qrtr-mhi.ko ath12k.ko qmi_helpers.ko; do
+            grep -Fq "/$module" ram-artifacts/network-modules.txt || {
+              echo "Required wireless dependency module missing: $module"
+              exit 1
+            }
+          done
           cat ram-artifacts/network-kernel-config.txt
           cat ram-artifacts/network-modules.txt
           git rev-parse HEAD > ram-artifacts/source-commit.txt
@@ -337,7 +350,7 @@ jobs:
             'Experimental RAM-only boot test; not hardware-validated.' \
             'Do not flash to eMMC, edit GPT, or use sysupgrade.' \
             'Stock and post-flash storage layouts are distinct and unvalidated.' \
-            'ath12k/MHI/QRTR are compile-validated only; BE6500 radio DTS, firmware selection and calibration are not enabled or hardware-validated.'
+            'ath12k/MHI/QRTR are compile-validated only; BE6500 radio DTS, firmware selection and calibration are not enabled or hardware-validated.' \\
             'USB is excluded from this test.' \
             > ram-artifacts/README.txt
 
