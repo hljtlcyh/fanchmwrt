@@ -292,7 +292,109 @@ jobs:
           check_kernel_symbol CONFIG_MDIO_BUS
           check_kernel_symbol CONFIG_PHYLIB
 
-          grep -E '^(CONFIG_(IPQ_NSSCC_QCA8K|QCOM_PPE|PCS_QCOM_IPQ9574|NET_DSA_QCA8K|NET_DSA_TAG_QCA|MDIO_BUS|PHYLIB)=(y|m))          git rev-parse HEAD > ram-artifacts/source-commit.txt
+          grep -E '^(CONFIG_(IPQ_NSSCC_QCA8K|QCOM_PPE|PCS_QCOM_IPQ9574|NET_DSA_QCA8K|NET_DSA_TAG_QCA|MDIO_BUS|PHYLIB)=(y|m))          (
+            cd ram-artifacts
+            sha256sum -- *.itb *.dtb > sha256sums
+            cat sha256sums
+          )
+          printf '%s\n' \
+            'Experimental RAM-only boot test; not hardware-validated.' \
+            'Do not flash to eMMC, edit GPT, or use sysupgrade.' \
+            'Stock and post-flash storage layouts are distinct and unvalidated.' \
+            'Wireless and USB are excluded from this test.' \
+            > ram-artifacts/README.txt
+
+      - name: Upload BE6500 RAM test artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-IPQ53XX-RAM-TEST-NOT-FOR-FLASHING
+          path: openwrt/ram-artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-IPQ53XX-failure-logs
+          path: openwrt/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Save downloads for next run
+        if: always() && steps.dl.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: openwrt/dl
+          key: dl-be6500-ipq53xx-${{ github.sha }}
+
+      - name: Save compiler cache for next run
+        if: always() && steps.ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: openwrt/.ccache
+          key: ccache-ram-qualcommbe-ipq53xx-${{ github.sha }}
+ \
+            "$kernel_config" > ram-artifacts/network-kernel-config.txt
+
+          # Record modules if modular; built-in drivers correctly have no .ko.
+          find build_dir/target-* -type f \
+            \( -name 'nsscc-qca8k.ko' -o -name 'qcom-ppe.ko' \
+            -o -name 'pcs-qcom-ipq9574.ko' -o -name 'qca8k.ko' \
+            -o -name 'tag_qca.ko' \) \
+            | sort > ram-artifacts/network-modules.txt
+          cat ram-artifacts/network-kernel-config.txt
+          cat ram-artifacts/network-modules.txt
+          git rev-parse HEAD > ram-artifacts/source-commit.txt
+          (
+            cd ram-artifacts
+            sha256sum -- *.itb *.dtb > sha256sums
+            cat sha256sums
+          )
+          printf '%s\n' \
+            'Experimental RAM-only boot test; not hardware-validated.' \
+            'Do not flash to eMMC, edit GPT, or use sysupgrade.' \
+            'Stock and post-flash storage layouts are distinct and unvalidated.' \
+            'Wireless and USB are excluded from this test.' \
+            > ram-artifacts/README.txt
+
+      - name: Upload BE6500 RAM test artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-IPQ53XX-RAM-TEST-NOT-FOR-FLASHING
+          path: openwrt/ram-artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-IPQ53XX-failure-logs
+          path: openwrt/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Save downloads for next run
+        if: always() && steps.dl.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: openwrt/dl
+          key: dl-be6500-ipq53xx-${{ github.sha }}
+
+      - name: Save compiler cache for next run
+        if: always() && steps.ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: openwrt/.ccache
+          key: ccache-ram-qualcommbe-ipq53xx-${{ github.sha }}
+ \
+            "$kernel_config" > ram-artifacts/network-kernel-config.txt
+          git rev-parse HEAD > ram-artifacts/source-commit.txt
           (
             cd ram-artifacts
             sha256sum -- *.itb *.dtb > sha256sums
