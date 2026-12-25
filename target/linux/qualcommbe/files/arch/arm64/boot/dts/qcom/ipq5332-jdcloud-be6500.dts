@@ -82,10 +82,13 @@
 };
 
 /*
- * The existing BE6500 Ethernet candidate routes PHY4 to PPE port2 (WAN).
- * This wiring still needs real-hardware validation. Only PHY1-3
- * are user ports on the QCA8386 DSA switch. This differs from RE-CS-06,
- * where all four PHYs are attached to switch ports.
+ * Ethernet topology candidate (not hardware-validated):
+ * QCA8386 package mode 2 keeps its PCS1 link for the switch MAC and
+ * exposes PHY4 through the package PCS0 in SGMII PHY mode. PHY4 is
+ * connected to IPQ5332 PPE port2 (WAN); PHY1-3 are QCA8386 DSA user
+ * ports (LAN). The IPQ5332 SoC PCS0/PCS1 handles below are distinct
+ * from the PCS0/PCS1 integrated in the QCA8386 PHY package.
+ * Physical jack order and board routing still require validation.
  */
 &mdio {
 	status = "okay";
