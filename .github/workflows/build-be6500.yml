@@ -292,7 +292,9 @@ jobs:
           check_kernel_symbol CONFIG_MDIO_BUS
           check_kernel_symbol CONFIG_PHYLIB
 
-          grep -E '^(CONFIG_(IPQ_NSSCC_QCA8K|QCOM_PPE|PCS_QCOM_IPQ9574|NET_DSA_QCA8K|NET_DSA_TAG_QCA|MDIO_BUS|PHYLIB)=(y|m))          (
+          grep -E '^(CONFIG_(IPQ_NSSCC_QCA8K|QCOM_PPE|PCS_QCOM_IPQ9574|NET_DSA_QCA8K|NET_DSA_TAG_QCA|MDIO_BUS|PHYLIB)=(y|m))$' "$kernel_config" > ram-artifacts/network-kernel-config.txt
+          git rev-parse HEAD > ram-artifacts/source-commit.txt
+          (
             cd ram-artifacts
             sha256sum -- *.itb *.dtb > sha256sums
             cat sha256sums
