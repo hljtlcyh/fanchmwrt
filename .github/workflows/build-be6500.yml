@@ -330,7 +330,7 @@ jobs:
             -o -name 'pcs-qcom-ipq9574.ko' -o -name 'qca8k.ko' \
             -o -name 'tag_qca.ko' -o -name 'mhi.ko' \
             -o -name 'qrtr.ko' -o -name 'qrtr-mhi.ko' \
-            -o -name 'ath12k.ko' -o -name 'qmi_helpers.ko' \
+            -o -name 'ath12k.ko' -o -name 'qmi_helpers.ko' \)
             | sort > ram-artifacts/network-modules.txt
           for module in mhi.ko qrtr.ko qrtr-mhi.ko ath12k.ko qmi_helpers.ko; do
             grep -Fq "/$module" ram-artifacts/network-modules.txt || {
@@ -350,69 +350,8 @@ jobs:
             'Experimental RAM-only boot test; not hardware-validated.' \
             'Do not flash to eMMC, edit GPT, or use sysupgrade.' \
             'Stock and post-flash storage layouts are distinct and unvalidated.' \
-            'ath12k/MHI/QRTR are compile-validated only; BE6500 radio DTS, firmware selection and calibration are not enabled or hardware-validated.' \\
+            'ath12k/MHI/QRTR are compile-validated only; BE6500 radio DTS, firmware selection and calibration are not enabled or hardware-validated.' \
             'USB is excluded from this test.' \
-            > ram-artifacts/README.txt
-
-      - name: Upload BE6500 RAM test artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: BE6500-IPQ53XX-RAM-TEST-NOT-FOR-FLASHING
-          path: openwrt/ram-artifacts/
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload failure logs
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: BE6500-IPQ53XX-failure-logs
-          path: openwrt/logs/
-          if-no-files-found: ignore
-          retention-days: 7
-
-      - name: Save downloads for next run
-        if: always() && steps.dl.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        continue-on-error: true
-        with:
-          path: openwrt/dl
-          key: dl-be6500-ipq53xx-${{ github.sha }}
-
-      - name: Save compiler cache for next run
-        if: always() && steps.ccache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        continue-on-error: true
-        with:
-          path: openwrt/.ccache
-          key: ccache-ram-qualcommbe-ipq53xx-${{ github.sha }}
- "$kernel_config" > ram-artifacts/network-kernel-config.txt
-          find build_dir/target-* -type f \
-            \( -name 'nsscc-qca8k.ko' -o -name 'qcom-ppe.ko' \
-            -o -name 'pcs-qcom-ipq9574.ko' -o -name 'qca8k.ko' \
-            -o -name 'tag_qca.ko' -o -name 'mhi.ko' \
-            -o -name 'qrtr.ko' -o -name 'qrtr-mhi.ko' \
-            -o -name 'ath12k.ko' -o -name 'qmi_helpers.ko' \) \
-            | sort > ram-artifacts/network-modules.txt
-          for module in mhi.ko qrtr.ko qrtr-mhi.ko ath12k.ko qmi_helpers.ko; do
-            grep -Fq "/$module" ram-artifacts/network-modules.txt || {
-              echo "Required wireless dependency module missing: $module"
-              exit 1
-            }
-          done
-          cat ram-artifacts/network-kernel-config.txt
-          cat ram-artifacts/network-modules.txt
-          git rev-parse HEAD > ram-artifacts/source-commit.txt
-          (
-            cd ram-artifacts
-            sha256sum -- *.itb *.dtb > sha256sums
-            cat sha256sums
-          )
-          printf '%s\n' \
-            'Experimental RAM-only boot test; not hardware-validated.' \
-            'Do not flash to eMMC, edit GPT, or use sysupgrade.' \
-            'Stock and post-flash storage layouts are distinct and unvalidated.' \
-            'Wireless and USB are excluded from this test.' \
             > ram-artifacts/README.txt
 
       - name: Upload BE6500 RAM test artifacts
