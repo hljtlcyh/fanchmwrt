@@ -29,11 +29,6 @@
 	qca8386_nsscc: clock-controller@18 {
 		compatible = "qcom,qca8386-nsscc", "qcom,qca8084-nsscc";
 		reg = <0x18>;
-		/* QWRT/SSDK board evidence: GPIO51 resets the QCA8386 package.
-		 * The active-low polarity preserves the observed low-then-high
-		 * reset sequence used by the board.
-		 */
-		reset-gpios = <&tlmm 51 GPIO_ACTIVE_LOW>;
 		clocks = <&cmn_pll IPQ5332_ETH_50MHZ_CLK>,
 			 <0>, <0>,
 			 <&qca8386_rx_312p5m>, <&qca8386_tx_312p5m>,
