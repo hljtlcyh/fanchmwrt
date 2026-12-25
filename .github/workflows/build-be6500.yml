@@ -119,8 +119,14 @@ jobs:
           ./scripts/ext-tools.sh --refresh
           # Rebuild elfutils and gnulib from this checkout; the prebuilt image's
           # cached generated obstack.h is malformed (#if with no expression).
-          rm -rf build_dir/host/elfutils-* build_dir/host/gnulib-*
-          rm -rf staging_dir/host/share/gnulib staging_dir/host/bin/gnulib-tool
+          # Both host directories above are symlinks into the prebuilt volume.
+          # Remove stale generated files from their real locations.
+          rm -rf /prebuilt_tools/build_dir/host/elfutils-* /prebuilt_tools/build_dir/host/gnulib-*
+          rm -rf /prebuilt_tools/staging_dir/host/share/gnulib /prebuilt_tools/staging_dir/host/bin/gnulib-tool
+          test ! -e /prebuilt_tools/build_dir/host/elfutils-0.192 || {
+            echo "Stale prebuilt elfutils-0.192 directory was not removed"
+            exit 1
+          }
 
       - name: Select only BE6500 IPQ53xx and embedded initramfs
         shell: su buildbot -c "bash -e -o pipefail {0}"

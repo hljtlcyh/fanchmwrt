@@ -7,7 +7,7 @@ PKG_RELEASE:=1
 
 # fwxd includes SQLite and libfwx_common headers during compilation.
 # Runtime package dependencies do not guarantee their staging is complete.
-PKG_BUILD_DEPENDS:=libsqlite3 libfwx_common
+PKG_BUILD_DEPENDS:=sqlite3 libfwx_common
 
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)
 include $(INCLUDE_DIR)/package.mk
