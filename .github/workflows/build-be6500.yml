@@ -461,3 +461,4 @@ jobs:
         with:
           path: openwrt/.ccache
           key: ccache-ram-qualcommbe-ipq53xx-${{ github.sha }} "$kernel_config" > ram-artifacts/network-kernel-config.txt
+          key: ccache-ram-qualcommbe-ipq53xx-${{ github.sha }}
