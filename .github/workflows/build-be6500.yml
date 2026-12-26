@@ -106,6 +106,18 @@ jobs:
             ccache-ram-qualcommbe-ipq53xx-
             ccache-kernel-qualcommbe-ipq53xx-
 
+      - name: Restore host tools and toolchain build outputs
+        id: hosttoolchain
+        uses: actions/cache/restore@v6
+        continue-on-error: true
+        with:
+          path: |
+            openwrt/build_dir/host
+            openwrt/staging_dir/host
+            openwrt/build_dir/toolchain-*
+            openwrt/staging_dir/toolchain-*
+          key: host-toolchain-be6500-${{ hashFiles('include/**', 'tools/**', 'toolchain/**', 'config/**', 'target/linux/Makefile', 'target/linux/qualcommbe/Makefile') }}
+
       - name: Prepare buildbot workspace
         run: chown -R buildbot:buildbot openwrt
 
@@ -114,19 +126,22 @@ jobs:
         working-directory: openwrt
         run: |
           mkdir -p staging_dir build_dir dl .ccache
-          ln -s /prebuilt_tools/staging_dir/host staging_dir/host
-          ln -s /prebuilt_tools/build_dir/host build_dir/host
+          # Keep host build outputs in the checkout so Actions can cache them.
+          # On a cold cache, seed them from the OpenWrt tools container image.
+          if [ ! -d staging_dir/host ]; then
+            cp -a /prebuilt_tools/staging_dir/host staging_dir/host
+          fi
+          if [ ! -d build_dir/host ]; then
+            cp -a /prebuilt_tools/build_dir/host build_dir/host
+          fi
           ./scripts/ext-tools.sh --refresh
-          # Rebuild elfutils and gnulib from this checkout; the prebuilt image's
-          # cached generated obstack.h is malformed (#if with no expression).
-          # Both host directories above are symlinks into the prebuilt volume.
-          # Remove stale generated files from their real locations.
-          rm -rf /prebuilt_tools/build_dir/host/elfutils-* /prebuilt_tools/build_dir/host/gnulib-*
-          rm -rf /prebuilt_tools/staging_dir/host/share/gnulib /prebuilt_tools/staging_dir/host/bin/gnulib-tool
-          test ! -e /prebuilt_tools/build_dir/host/elfutils-0.192 || {
-            echo "Stale prebuilt elfutils-0.192 directory was not removed"
-            exit 1
-          }
+          # The container image has a known malformed generated obstack.h in
+          # its initial elfutils/gnulib cache. Rebuild these two only on a cold
+          # cache. Once corrected outputs are saved, subsequent runs reuse them.
+          if [ "${{ steps.hosttoolchain.outputs.cache-hit }}" != "true" ]; then
+            rm -rf build_dir/host/elfutils-* build_dir/host/gnulib-*
+            rm -rf staging_dir/host/share/gnulib staging_dir/host/bin/gnulib-tool
+          fi
 
       - name: Select only BE6500 IPQ53xx and embedded initramfs
         shell: su buildbot -c "bash -e -o pipefail {0}"
@@ -377,6 +392,18 @@ jobs:
           path: openwrt/logs/
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Save host tools and toolchain build outputs
+        if: success() && steps.hosttoolchain.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: |
+            openwrt/build_dir/host
+            openwrt/staging_dir/host
+            openwrt/build_dir/toolchain-*
+            openwrt/staging_dir/toolchain-*
+          key: host-toolchain-be6500-${{ hashFiles('include/**', 'tools/**', 'toolchain/**', 'config/**', 'target/linux/Makefile', 'target/linux/qualcommbe/Makefile') }}
 
       - name: Save downloads for next run
         if: always() && steps.dl.outputs.cache-hit != 'true'
