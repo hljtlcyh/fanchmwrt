@@ -1,17 +1,15 @@
 From: OpenAI engineering
 Subject: [PATCH] ath12k: allow IPQ5332 AHB support in modular build
 
-The upstream ATH12K_AHB option is bool while ATH12K is commonly built as
-a module by OpenWrt. A bool depending on a tristate module cannot be
-enabled in that configuration. Make AHB support tristate, include ahb.o
-in the ath12k composite module for either y or m, and expose the init
-hooks for the module case.
+OpenWrt builds ath12k from the backports tree and uses CPTCFG_ symbols.
+Make ATH12K_AHB tristate so it can be selected together with modular
+ATH12K. Link ahb.o into the ath12k composite module whenever AHB is
+enabled, and expose the AHB init hooks for the module configuration.
 
+---
 --- a/drivers/net/wireless/ath/ath12k/Kconfig
 +++ b/drivers/net/wireless/ath/ath12k/Kconfig
-@@ -18,7 +18,7 @@ config ATH12K
- 	  If you choose to build a module, it'll be called ath12k.
-
+@@
  config ATH12K_AHB
 -	bool "QTI ath12k AHB support"
 +	tristate "QTI ath12k AHB support"
@@ -20,25 +18,15 @@ hooks for the module case.
  	select QCOM_SCM
 --- a/drivers/net/wireless/ath/ath12k/Makefile
 +++ b/drivers/net/wireless/ath/ath12k/Makefile
-@@ -23,7 +23,9 @@ ath12k-y += core.o \
- 	    fw.o \
- 	    p2p.o
-
--ath12k-$(CONFIG_ATH12K_AHB) += ahb.o
-+ifneq ($(CONFIG_ATH12K_AHB),)
+@@
+-ath12k-$(CPTCFG_ATH12K_AHB) += ahb.o
++ifneq ($(CPTCFG_ATH12K_AHB),)
 +ath12k-y += ahb.o
 +endif
- ath12k-$(CONFIG_ATH12K_DEBUGFS) += debugfs.o debugfs_htt_stats.o debugfs_sta.o
- ath12k-$(CONFIG_ACPI) += acpi.o
- ath12k-$(CONFIG_ATH12K_TRACING) += trace.o
 --- a/drivers/net/wireless/ath/ath12k/ahb.h
 +++ b/drivers/net/wireless/ath/ath12k/ahb.h
-@@ -66,7 +66,7 @@ static inline struct ath12k_ahb *ath12k_ab_to_ahb(struct ath12k_base *ab)
- 	return (struct ath12k_ahb *)ab->drv_priv;
- }
-
--#ifdef CONFIG_ATH12K_AHB
-+#if defined(CONFIG_ATH12K_AHB) || defined(CONFIG_ATH12K_AHB_MODULE)
+@@
+-#ifdef CPTCFG_ATH12K_AHB
++#if defined(CPTCFG_ATH12K_AHB) || defined(CPTCFG_ATH12K_AHB_MODULE)
  int ath12k_ahb_init(void);
  void ath12k_ahb_exit(void);
- #else
