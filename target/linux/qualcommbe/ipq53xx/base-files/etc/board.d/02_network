@@ -1,0 +1,36 @@
+#!/bin/sh
+
+. /lib/functions/uci-defaults.sh
+. /lib/functions/system.sh
+
+board_config_update
+
+case "$(board_name)" in
+jdcloud,be6500)
+	# This DTS describes the native DSA candidate: lan1-lan3 are the
+	# QCA8386 user ports and wan is PPE port2. Physical port mapping
+	# still requires hardware validation.
+	ucidef_set_interfaces_lan_wan "lan1 lan2 lan3" "wan"
+
+	# QWRT's BE6500 network setup reads the WAN MAC from factory offset 0.
+	# Keep this as a read-only userspace lookup: the current 6.12 build
+	# does not include the block-device NVMEM provider.
+	wan_mac="$(mmc_get_mac_binary factory 0x0)"
+	wan_mac="$(macaddr_canonicalize "$wan_mac")"
+
+	case "$wan_mac" in
+		""|00:00:00:00:00:00|ff:ff:ff:ff:ff:ff)
+			echo "BE6500: factory WAN MAC unavailable or invalid"
+			;;
+		*)
+			lan_mac="$(macaddr_add "$wan_mac" 1)"
+			ucidef_set_interface_macaddr "wan" "$wan_mac"
+			ucidef_set_interface_macaddr "lan" "$lan_mac"
+			;;
+	esac
+	;;
+esac
+
+board_config_flush
+
+exit 0
