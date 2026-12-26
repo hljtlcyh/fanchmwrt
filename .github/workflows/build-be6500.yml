@@ -140,8 +140,6 @@ jobs:
           CONFIG_CCACHE=y
           CONFIG_KERNEL_WERROR=y
           # Enable the existing OpenWrt 6.12 block-backed NVMEM provider.
-          # The provider source and GPT partition-node patches already exist
-          # in generic/pending-6.12; this build validates the kernel path.
           CONFIG_KERNEL_NVMEM=y
           CONFIG_KERNEL_NVMEM_LAYOUTS=y
           CONFIG_KERNEL_NVMEM_BLOCK=y
@@ -334,7 +332,7 @@ jobs:
           check_kernel_symbol CONFIG_QRTR
           check_kernel_symbol CONFIG_QRTR_MHI
 
-          grep -E '^(CONFIG_(IPQ_NSSCC_5332|IPQ_NSSCC_QCA8K|QCOM_PPE|PCS_QCOM_IPQ9574|NET_DSA_QCA8K|NET_DSA_TAG_QCA|MDIO_BUS|PHYLIB|MHI_BUS|QRTR|QRTR_MHI|NVMEM|NVMEM_LAYOUTS|NVMEM_BLOCK|BLOCK_NOTIFIERS)=(y|m))
+          grep -E '^(CONFIG_(IPQ_NSSCC_5332|IPQ_NSSCC_QCA8K|QCOM_PPE|PCS_QCOM_IPQ9574|NET_DSA_QCA8K|NET_DSA_TAG_QCA|MDIO_BUS|PHYLIB|NVMEM|NVMEM_LAYOUTS|NVMEM_BLOCK|BLOCK_NOTIFIERS|MHI_BUS|QRTR|QRTR_MHI)=(y|m)) > ram-artifacts/network-kernel-config.txt
           find build_dir/target-* -type f \
             \( -name 'nsscc-qca8k.ko' -o -name 'qcom-ppe.ko' \
             -o -name 'pcs-qcom-ipq9574.ko' -o -name 'qca8k.ko' \
