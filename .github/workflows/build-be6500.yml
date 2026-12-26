@@ -379,7 +379,7 @@ jobs:
           check_kernel_symbol CONFIG_QCOM_SCM
           check_kernel_symbol CONFIG_QCOM_SMP2P
 
-          grep -E '^(CONFIG_(IPQ_NSSCC_5332|IPQ_NSSCC_QCA8K|QCOM_PPE|PCS_QCOM_IPQ9574|NET_DSA_QCA8K|NET_DSA_TAG_QCA|MDIO_BUS|PHYLIB|NVMEM|NVMEM_LAYOUTS|NVMEM_BLOCK|BLOCK_NOTIFIERS|MHI_BUS|QRTR|QRTR_MHI|REMOTEPROC|QCOM_Q6V5_WCSS|QCOM_MDT_LOADER|QCOM_SCM|QCOM_SMP2P)=(y|m))          ath12k_module="$(find build_dir/target-* -type f -name 'ath12k.ko' -print -quit)"
+          grep -E '^(CONFIG_(IPQ_NSSCC_5332|IPQ_NSSCC_QCA8K|QCOM_PPE|PCS_QCOM_IPQ9574|NET_DSA_QCA8K|NET_DSA_TAG_QCA|MDIO_BUS|PHYLIB|NVMEM|NVMEM_LAYOUTS|NVMEM_BLOCK|BLOCK_NOTIFIERS|MHI_BUS|QRTR|QRTR_MHI|REMOTEPROC|QCOM_Q6V5_WCSS|QCOM_MDT_LOADER|QCOM_SCM|QCOM_SMP2P)=(y|m))$' "$kernel_config" > ram-artifacts/network-kernel-config.txt
           test -n "$ath12k_module" || { echo "ath12k.ko not found"; exit 1; }
           # The AHB platform driver's OF alias must be linked into ath12k.ko,
           # not merely selected in Kconfig.
