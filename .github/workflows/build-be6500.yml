@@ -116,7 +116,22 @@ jobs:
             openwrt/staging_dir/host
             openwrt/build_dir/toolchain-*
             openwrt/staging_dir/toolchain-*
-          key: host-toolchain-be6500-${{ hashFiles('include/**', 'tools/**', 'toolchain/**', 'config/**', 'target/linux/Makefile', 'target/linux/qualcommbe/Makefile') }}
+          key: host-toolchain-be6500-${{ hashFiles('openwrt/include/**', 'openwrt/tools/**', 'openwrt/toolchain/**', 'openwrt/config/**', 'openwrt/target/linux/Makefile', 'openwrt/target/linux/qualcommbe/Makefile') }}
+          # Reuse the successful #105 cache once under its legacy key, then
+          # save it again under the corrected source-aware key.
+          restore-keys: |
+            host-toolchain-be6500-
+
+      - name: Report host tools and toolchain cache
+        shell: bash
+        run: |
+          echo "Exact cache hit: ${{ steps.hosttoolchain.outputs.cache-hit }}"
+          echo "Matched cache key: ${{ steps.hosttoolchain.outputs.cache-matched-key }}"
+          for path in openwrt/build_dir/host openwrt/staging_dir/host; do
+            if [ -d "$path" ]; then du -sh "$path"; else echo "MISSING: $path"; fi
+          done
+          find openwrt/build_dir -maxdepth 1 -type d -name 'toolchain-*' -print
+          find openwrt/staging_dir -maxdepth 1 -type d -name 'toolchain-*' -print
 
       - name: Prepare buildbot workspace
         run: chown -R buildbot:buildbot openwrt
@@ -138,7 +153,7 @@ jobs:
           # The container image has a known malformed generated obstack.h in
           # its initial elfutils/gnulib cache. Rebuild these two only on a cold
           # cache. Once corrected outputs are saved, subsequent runs reuse them.
-          if [ "${{ steps.hosttoolchain.outputs.cache-hit }}" != "true" ]; then
+          if [ -z "${{ steps.hosttoolchain.outputs.cache-matched-key }}" ]; then
             rm -rf build_dir/host/elfutils-* build_dir/host/gnulib-*
             rm -rf staging_dir/host/share/gnulib staging_dir/host/bin/gnulib-tool
           fi
@@ -403,7 +418,7 @@ jobs:
             openwrt/staging_dir/host
             openwrt/build_dir/toolchain-*
             openwrt/staging_dir/toolchain-*
-          key: host-toolchain-be6500-${{ hashFiles('include/**', 'tools/**', 'toolchain/**', 'config/**', 'target/linux/Makefile', 'target/linux/qualcommbe/Makefile') }}
+          key: host-toolchain-be6500-${{ hashFiles('openwrt/include/**', 'openwrt/tools/**', 'openwrt/toolchain/**', 'openwrt/config/**', 'openwrt/target/linux/Makefile', 'openwrt/target/linux/qualcommbe/Makefile') }}
 
       - name: Save downloads for next run
         if: always() && steps.dl.outputs.cache-hit != 'true'
