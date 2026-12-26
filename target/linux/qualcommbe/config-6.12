@@ -620,3 +620,5 @@ CONFIG_ZONE_DMA32=y
 CONFIG_ZSTD_COMMON=y
 CONFIG_ZSTD_COMPRESS=y
 CONFIG_ZSTD_DECOMPRESS=y
+# Block-backed NVMEM provider for eMMC factory/calibration partitions.
+CONFIG_NVMEM_BLOCK=m
