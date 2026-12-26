@@ -68,7 +68,7 @@ config-$(call config_package,ath10k-smallbuffers,smallbuffers) += ATH10K ATH10K_
 config-$(call config_package,ath11k) += ATH11K
 config-$(call config_package,ath11k-ahb) += ATH11K_AHB
 config-$(call config_package,ath11k-pci) += ATH11K_PCI
-config-$(call config_package,ath12k) += ATH12K
+config-$(call config_package,ath12k) += ATH12K ATH12K_AHB
 
 config-$(call config_package,ath5k) += ATH5K ATH5K_PCI
 
@@ -378,7 +378,7 @@ endef
 
 define KernelPackage/ath12k/description
 This module adds support for Qualcomm Technologies 802.11be family of
-chipsets with PCI bus.
+chipsets with PCI and AHB buses.
 endef
 
 define KernelPackage/ath12k/config
