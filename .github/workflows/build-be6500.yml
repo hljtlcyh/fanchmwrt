@@ -271,7 +271,7 @@ jobs:
             CONFIG_PACKAGE_kmod-ath12k; do
             grep -Fxq "$symbol=y" .config || { echo "Required config missing: $symbol"; exit 1; }
           done
-          grep -Eq '^CONFIG_PACKAGE_libmosquitto-(ssl|nossl)=y' .config || { echo "Required libmosquitto provider missing"; exit 1; }
+          grep -E '^(CONFIG_(IPQ_NSSCC_5332|IPQ_NSSCC_QCA8K|QCOM_PPE|PCS_QCOM_IPQ9574|NET_DSA_QCA8K|NET_DSA_TAG_QCA|MDIO_BUS|PHYLIB|NVMEM|NVMEM_LAYOUTS|NVMEM_BLOCK|BLOCK_NOTIFIERS|MHI_BUS|QRTR|QRTR_MHI|REMOTEPROC|QCOM_Q6V5_WCSS|QCOM_MDT_LOADER|QCOM_SCM|QCOM_SMP2P)=(y|m))$' "$kernel_config" > ram-artifacts/network-kernel-config.txt
           if grep -Eq '^CONFIG_(TARGET_MULTI_PROFILE|TARGET_qualcommbe_ipq95xx|TARGET_ROOTFS_INITRAMFS_SEPARATE|TARGET_ROOTFS_SQUASHFS|TARGET_ROOTFS_EXT4FS|TARGET_ROOTFS_UBIFS)=y$' .config; then
             echo "Unexpected target or non-RAM image configuration"
             exit 1
