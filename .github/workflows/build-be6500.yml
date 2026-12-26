@@ -330,8 +330,7 @@ jobs:
             -o -name 'pcs-qcom-ipq9574.ko' -o -name 'qca8k.ko' \
             -o -name 'tag_qca.ko' -o -name 'mhi.ko' \
             -o -name 'qrtr.ko' -o -name 'qrtr-mhi.ko' \
-            -o -name 'ath12k.ko' -o -name 'qmi_helpers.ko' \)
-            | sort > ram-artifacts/network-modules.txt
+            -o -name 'ath12k.ko' -o -name 'qmi_helpers.ko' \) | sort > ram-artifacts/network-modules.txt
           for module in mhi.ko qrtr.ko qrtr-mhi.ko ath12k.ko qmi_helpers.ko; do
             grep -Fq "/$module" ram-artifacts/network-modules.txt || {
               echo "Required wireless dependency module missing: $module"
