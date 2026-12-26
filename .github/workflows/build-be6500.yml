@@ -281,12 +281,22 @@ jobs:
       - name: Build tools
         shell: su buildbot -c "bash -e -o pipefail {0}"
         working-directory: openwrt
-        run: make tools/install -j"$(nproc)" BUILD_LOG=1 || { .github/workflows/scripts/show_build_failures.sh; exit 1; }
+        run: |
+          if [ "${{ steps.hosttoolchain.outputs.cache-hit }}" = "true" ]; then
+            echo "Exact host-tools/toolchain cache hit; reusing restored build outputs."
+          else
+            make tools/install -j"$(nproc)" BUILD_LOG=1 || { .github/workflows/scripts/show_build_failures.sh; exit 1; }
+          fi
 
       - name: Build toolchain
         shell: su buildbot -c "bash -e -o pipefail {0}"
         working-directory: openwrt
-        run: make toolchain/install -j"$(nproc)" BUILD_LOG=1 || { .github/workflows/scripts/show_build_failures.sh; exit 1; }
+        run: |
+          if [ "${{ steps.hosttoolchain.outputs.cache-hit }}" = "true" ]; then
+            echo "Exact host-tools/toolchain cache hit; skipping toolchain rebuild."
+          else
+            make toolchain/install -j"$(nproc)" BUILD_LOG=1 || { .github/workflows/scripts/show_build_failures.sh; exit 1; }
+          fi
 
       - name: Build BE6500 initramfs FIT
         shell: su buildbot -c "bash -e -o pipefail {0}"
