@@ -371,8 +371,95 @@ jobs:
           check_kernel_symbol CONFIG_MHI_BUS
           check_kernel_symbol CONFIG_QRTR
           check_kernel_symbol CONFIG_QRTR_MHI
+          # The integrated 2.4 GHz radio is IPQ5332 AHB ath12k; its
+          # secure Q6/remoteproc dependencies must be available in-kernel.
+          check_kernel_symbol CONFIG_REMOTEPROC
+          check_kernel_symbol CONFIG_QCOM_Q6V5_WCSS
+          check_kernel_symbol CONFIG_QCOM_MDT_LOADER
+          check_kernel_symbol CONFIG_QCOM_SCM
+          check_kernel_symbol CONFIG_QCOM_SMP2P
 
-          grep -E '^(CONFIG_(IPQ_NSSCC_5332|IPQ_NSSCC_QCA8K|QCOM_PPE|PCS_QCOM_IPQ9574|NET_DSA_QCA8K|NET_DSA_TAG_QCA|MDIO_BUS|PHYLIB|NVMEM|NVMEM_LAYOUTS|NVMEM_BLOCK|BLOCK_NOTIFIERS|MHI_BUS|QRTR|QRTR_MHI)=(y|m))$' "$kernel_config" > ram-artifacts/network-kernel-config.txt
+          grep -E '^(CONFIG_(IPQ_NSSCC_5332|IPQ_NSSCC_QCA8K|QCOM_PPE|PCS_QCOM_IPQ9574|NET_DSA_QCA8K|NET_DSA_TAG_QCA|MDIO_BUS|PHYLIB|NVMEM|NVMEM_LAYOUTS|NVMEM_BLOCK|BLOCK_NOTIFIERS|MHI_BUS|QRTR|QRTR_MHI|REMOTEPROC|QCOM_Q6V5_WCSS|QCOM_MDT_LOADER|QCOM_SCM|QCOM_SMP2P)=(y|m))          ath12k_module="$(find build_dir/target-* -type f -name 'ath12k.ko' -print -quit)"
+          test -n "$ath12k_module" || { echo "ath12k.ko not found"; exit 1; }
+          # The AHB platform driver's OF alias must be linked into ath12k.ko,
+          # not merely selected in Kconfig.
+          grep -aFq 'qcom,ipq5332-wifi' "$ath12k_module" || {
+            echo "IPQ5332 ath12k AHB OF match missing from ath12k.ko"
+            exit 1
+          }
+          echo "Verified IPQ5332 AHB driver alias in $ath12k_module"
+          find build_dir/target-* -type f \
+            \( -name 'nsscc-qca8k.ko' -o -name 'qcom-ppe.ko' \
+            -o -name 'pcs-qcom-ipq9574.ko' -o -name 'qca8k.ko' \
+            -o -name 'tag_qca.ko' -o -name 'mhi.ko' \
+            -o -name 'qrtr.ko' -o -name 'qrtr-mhi.ko' \
+            -o -name 'ath12k.ko' -o -name 'qmi_helpers.ko' \) | sort > ram-artifacts/network-modules.txt
+          for module in mhi.ko qrtr.ko qrtr-mhi.ko ath12k.ko qmi_helpers.ko; do
+            grep -Fq "/$module" ram-artifacts/network-modules.txt || {
+              echo "Required wireless dependency module missing: $module"
+              exit 1
+            }
+          done
+          cat ram-artifacts/network-kernel-config.txt
+          cat ram-artifacts/network-modules.txt
+          git rev-parse HEAD > ram-artifacts/source-commit.txt
+          (
+            cd ram-artifacts
+            sha256sum -- *.itb *.dtb > sha256sums
+            cat sha256sums
+          )
+          printf '%s\n' \
+            'Experimental RAM-only boot test; not hardware-validated.' \
+            'Do not flash to eMMC, edit GPT, or use sysupgrade.' \
+            'Stock and post-flash storage layouts are distinct and unvalidated.' \
+            'ath12k PCI and IPQ5332 AHB code are compile-validated only; BE6500 radio DTS, firmware selection and calibration are not enabled or hardware-validated.' \
+            'USB is excluded from this test.' \
+            > ram-artifacts/README.txt
+
+      - name: Upload BE6500 RAM test artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-IPQ53XX-RAM-TEST-NOT-FOR-FLASHING
+          path: openwrt/ram-artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-IPQ53XX-failure-logs
+          path: openwrt/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Save host tools and toolchain build outputs
+        if: success() && steps.hosttoolchain.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: |
+            openwrt/build_dir/host
+            openwrt/staging_dir/host
+            openwrt/build_dir/toolchain-*
+            openwrt/staging_dir/toolchain-*
+          key: host-toolchain-be6500-${{ hashFiles('openwrt/include/**', 'openwrt/tools/**', 'openwrt/toolchain/**', 'openwrt/config/**', 'openwrt/target/linux/Makefile', 'openwrt/target/linux/qualcommbe/Makefile') }}
+
+      - name: Save downloads for next run
+        if: always() && steps.dl.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: openwrt/dl
+          key: dl-be6500-ipq53xx-${{ github.sha }}
+
+      - name: Save compiler cache for next run
+        if: always() && steps.ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: openwrt/.ccache
+          key: ccache-ram-qualcommbe-ipq53xx-${{ github.sha }} "$kernel_config" > ram-artifacts/network-kernel-config.txt
           find build_dir/target-* -type f \
             \( -name 'nsscc-qca8k.ko' -o -name 'qcom-ppe.ko' \
             -o -name 'pcs-qcom-ipq9574.ko' -o -name 'qca8k.ko' \
