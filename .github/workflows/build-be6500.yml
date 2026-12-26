@@ -388,6 +388,15 @@ jobs:
             exit 1
           }
           echo "Verified IPQ5332 AHB driver alias in $ath12k_module"
+          ath12k_module="$(find build_dir/target-* -type f -name 'ath12k.ko' -print -quit)"
+          test -n "$ath12k_module" || { echo "ath12k.ko not found"; exit 1; }
+          # The AHB platform driver OF alias must be linked into ath12k.ko.
+          grep -aFq 'qcom,ipq5332-wifi' "$ath12k_module" || {
+            echo "IPQ5332 ath12k AHB OF match missing from ath12k.ko"
+            exit 1
+          }
+          echo "Verified IPQ5332 AHB driver alias in $ath12k_module"
+
           find build_dir/target-* -type f \
             \( -name 'nsscc-qca8k.ko' -o -name 'qcom-ppe.ko' \
             -o -name 'pcs-qcom-ipq9574.ko' -o -name 'qca8k.ko' \
