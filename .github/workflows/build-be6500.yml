@@ -251,17 +251,17 @@ jobs:
       - name: Build tools
         shell: su buildbot -c "bash -e -o pipefail {0}"
         working-directory: openwrt
-        run: make tools/install -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+        run: make tools/install -j"$(nproc)" BUILD_LOG=1 || { .github/workflows/scripts/show_build_failures.sh; exit 1; }
 
       - name: Build toolchain
         shell: su buildbot -c "bash -e -o pipefail {0}"
         working-directory: openwrt
-        run: make toolchain/install -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+        run: make toolchain/install -j"$(nproc)" BUILD_LOG=1 || { .github/workflows/scripts/show_build_failures.sh; exit 1; }
 
       - name: Build BE6500 initramfs FIT
         shell: su buildbot -c "bash -e -o pipefail {0}"
         working-directory: openwrt
-        run: make -j"$(nproc)" BUILD_LOG=1 || ret=$? .github/workflows/scripts/show_build_failures.sh
+        run: make -j"$(nproc)" BUILD_LOG=1 || { .github/workflows/scripts/show_build_failures.sh; exit 1; }
 
       - name: Validate and collect RAM-only image
         shell: su buildbot -c "bash -e -o pipefail {0}"
@@ -332,68 +332,7 @@ jobs:
           check_kernel_symbol CONFIG_QRTR
           check_kernel_symbol CONFIG_QRTR_MHI
 
-          grep -E '^(CONFIG_(IPQ_NSSCC_5332|IPQ_NSSCC_QCA8K|QCOM_PPE|PCS_QCOM_IPQ9574|NET_DSA_QCA8K|NET_DSA_TAG_QCA|MDIO_BUS|PHYLIB|NVMEM|NVMEM_LAYOUTS|NVMEM_BLOCK|BLOCK_NOTIFIERS|MHI_BUS|QRTR|QRTR_MHI)=(y|m))
-          find build_dir/target-* -type f \
-            \( -name 'nsscc-qca8k.ko' -o -name 'qcom-ppe.ko' \
-            -o -name 'pcs-qcom-ipq9574.ko' -o -name 'qca8k.ko' \
-            -o -name 'tag_qca.ko' -o -name 'mhi.ko' \
-            -o -name 'qrtr.ko' -o -name 'qrtr-mhi.ko' \
-            -o -name 'ath12k.ko' -o -name 'qmi_helpers.ko' \) | sort > ram-artifacts/network-modules.txt
-          for module in mhi.ko qrtr.ko qrtr-mhi.ko ath12k.ko qmi_helpers.ko; do
-            grep -Fq "/$module" ram-artifacts/network-modules.txt || {
-              echo "Required wireless dependency module missing: $module"
-              exit 1
-            }
-          done
-          cat ram-artifacts/network-kernel-config.txt
-          cat ram-artifacts/network-modules.txt
-          git rev-parse HEAD > ram-artifacts/source-commit.txt
-          (
-            cd ram-artifacts
-            sha256sum -- *.itb *.dtb > sha256sums
-            cat sha256sums
-          )
-          printf '%s\n' \
-            'Experimental RAM-only boot test; not hardware-validated.' \
-            'Do not flash to eMMC, edit GPT, or use sysupgrade.' \
-            'Stock and post-flash storage layouts are distinct and unvalidated.' \
-            'ath12k/MHI/QRTR are compile-validated only; BE6500 radio DTS, firmware selection and calibration are not enabled or hardware-validated.' \
-            'USB is excluded from this test.' \
-            > ram-artifacts/README.txt
-
-      - name: Upload BE6500 RAM test artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: BE6500-IPQ53XX-RAM-TEST-NOT-FOR-FLASHING
-          path: openwrt/ram-artifacts/
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload failure logs
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: BE6500-IPQ53XX-failure-logs
-          path: openwrt/logs/
-          if-no-files-found: ignore
-          retention-days: 7
-
-      - name: Save downloads for next run
-        if: always() && steps.dl.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        continue-on-error: true
-        with:
-          path: openwrt/dl
-          key: dl-be6500-ipq53xx-${{ github.sha }}
-
-      - name: Save compiler cache for next run
-        if: always() && steps.ccache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        continue-on-error: true
-        with:
-          path: openwrt/.ccache
-          key: ccache-ram-qualcommbe-ipq53xx-${{ github.sha }}
- "$kernel_config" > ram-artifacts/network-kernel-config.txt
+          grep -E '^(CONFIG_(IPQ_NSSCC_5332|IPQ_NSSCC_QCA8K|QCOM_PPE|PCS_QCOM_IPQ9574|NET_DSA_QCA8K|NET_DSA_TAG_QCA|MDIO_BUS|PHYLIB|NVMEM|NVMEM_LAYOUTS|NVMEM_BLOCK|BLOCK_NOTIFIERS|MHI_BUS|QRTR|QRTR_MHI)=(y|m))$' "$kernel_config" > ram-artifacts/network-kernel-config.txt
           find build_dir/target-* -type f \
             \( -name 'nsscc-qca8k.ko' -o -name 'qcom-ppe.ko' \
             -o -name 'pcs-qcom-ipq9574.ko' -o -name 'qca8k.ko' \
