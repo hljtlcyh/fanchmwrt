@@ -1,0 +1,81 @@
+
+name: Export BE6500 Build Cache
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: be6500-fanchmwrt-25.12.7
+
+      - name: Restore download cache
+        uses: actions/cache/restore@v4
+        with:
+          path: openwrt/dl
+          key: dl-be6500-ipq53xx-a93f0684db9293eadd82688caff289782b5e6907
+          restore-keys: |
+            dl-be6500-ipq53xx-
+
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: openwrt/.ccache
+          key: ccache-ram-qualcommbe-ipq53xx-a93f0684db9293eadd82688caff289782b5e6907
+          restore-keys: |
+            ccache-ram-qualcommbe-ipq53xx-
+
+      - name: Restore host tools and toolchain
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            openwrt/build_dir/host
+            openwrt/staging_dir/host
+            openwrt/build_dir/toolchain-*
+            openwrt/staging_dir/toolchain-*
+          key: host-toolchain-be6500-40f1018ae17ed573d890b12c8cc7d50c37799d055c4675516a8f88081e884e6a
+          restore-keys: |
+            host-toolchain-be6500-
+
+      - name: Package caches
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/be6500-export
+
+          test -d openwrt/dl
+          test -d openwrt/.ccache
+          test -d openwrt/build_dir/host
+          test -d openwrt/staging_dir/host
+
+          tar -I 'zstd -T0 -3' -cf /tmp/be6500-export/dl.tar.zst -C openwrt dl
+          tar -I 'zstd -T0 -3' -cf /tmp/be6500-export/ccache.tar.zst -C openwrt .ccache
+          tar -I 'zstd -T0 -3' -cf /tmp/be6500-export/host-tools.tar.zst -C openwrt build_dir/host staging_dir/host
+
+          shopt -s nullglob
+          tc=(openwrt/build_dir/toolchain-* openwrt/staging_dir/toolchain-*)
+          if [ ${#tc[@]} -gt 0 ]; then
+            tar -I 'zstd -T0 -3' -cf /tmp/be6500-export/toolchain.tar.zst -C openwrt "${tc[@]#openwrt/}"
+          fi
+
+          ls -lh /tmp/be6500-export
+
+      - name: Publish downloadable cache files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="be6500-cache-export-${GITHUB_RUN_ID}"
+          gh release create "$TAG" /tmp/be6500-export/*.tar.zst \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "BE6500 Build Cache Export" \
+            --notes "导出的 BE6500 Linux 编译缓存。仅缓存文件，不含固件。"
