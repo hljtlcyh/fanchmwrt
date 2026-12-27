@@ -1,29 +1,41 @@
-name: Local Windows Runner WSL Docker check
-
+name: BE6500 local WSL Docker RAM build
 on:
   push:
     branches:
       - be6500-fanchmwrt-25.12.7
     paths:
       - '.github/workflows/local-runner-check.yml'
-
+      - '.github/workflows/scripts/build-be6500-local.sh'
+  workflow_dispatch:
 permissions:
   contents: read
-
+concurrency:
+  group: be6500-local-ram-build
+  cancel-in-progress: false
 jobs:
-  local-wsl-check:
-    name: Verify Windows Runner can use WSL Docker locally
+  build-ram:
+    name: Build BE6500 RAM image on local PC
     runs-on: [self-hosted, Windows, X64]
-    timeout-minutes: 10
+    timeout-minutes: 360
     steps:
-      - name: Check WSL and Docker from the Windows Runner
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run OpenWrt build in WSL Docker
         shell: powershell -ExecutionPolicy Bypass -File {0}
         run: |
           $ErrorActionPreference = 'Stop'
-          Write-Host "=== WSL status ==="
-          wsl.exe --status
-          if ($LASTEXITCODE -ne 0) { throw 'Windows Runner cannot access WSL.' }
-
-          Write-Host "=== WSL Docker test ==="
-          wsl.exe --exec bash -lc "docker info >/dev/null && docker run --rm --network host ghcr.io/openwrt/tools:latest sh -lc 'echo LOCAL_WSL_DOCKER_OK; uname -m; id'"
-          if ($LASTEXITCODE -ne 0) { throw 'WSL Docker/container test failed under the interactive Windows Runner.' }
+          $wslPath = (wsl.exe wslpath -a "$env:GITHUB_WORKSPACE" | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or !$wslPath) { throw 'Cannot resolve workspace path in WSL.' }
+          Write-Host "WSL workspace: $wslPath"
+          wsl.exe --exec bash -lc "docker run --rm --privileged --pid=host -v '$wslPath:/workspace' -w /workspace ghcr.io/openwrt/tools:latest bash .github/workflows/scripts/build-be6500-local.sh"
+          if ($LASTEXITCODE -ne 0) { throw 'BE6500 RAM build failed inside WSL Docker.' }
+      - name: Upload RAM-only artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: BE6500-IPQ53XX-RAM-TEST-NOT-FOR-FLASHING
+          path: ram-artifacts/
+          if-no-files-found: error
+          retention-days: 14
