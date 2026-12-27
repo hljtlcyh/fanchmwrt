@@ -1,0 +1,26 @@
+name: Local Windows Runner WSL Docker check
+
+on:
+  push:
+    branches:
+      - be6500-fanchmwrt-25.12.7
+    paths:
+      - '.github/workflows/local-runner-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  local-wsl-check:
+    name: Verify Windows Runner can use WSL Docker locally
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 10
+    steps:
+      - name: Check WSL and Docker from the Windows Runner
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          wsl.exe --status
+          if ($LASTEXITCODE -ne 0) { throw 'Windows Runner cannot access WSL.' }
+          wsl.exe --exec bash -lc "docker info >/dev/null && docker run --rm --network host ghcr.io/openwrt/tools:latest sh -lc 'echo LOCAL_WSL_DOCKER_OK; uname -m; id'"
+          if ($LASTEXITCODE -ne 0) { throw 'WSL Docker/container test failed under the Windows Runner service account.' }
