@@ -17,10 +17,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check WSL and Docker from the Windows Runner
-        shell: powershell -ExecutionPolicy Bypass
+        shell: powershell -ExecutionPolicy Bypass -File {0}
         run: |
           $ErrorActionPreference = 'Stop'
+          Write-Host "=== WSL status ==="
           wsl.exe --status
           if ($LASTEXITCODE -ne 0) { throw 'Windows Runner cannot access WSL.' }
+
+          Write-Host "=== WSL Docker test ==="
           wsl.exe --exec bash -lc "docker info >/dev/null && docker run --rm --network host ghcr.io/openwrt/tools:latest sh -lc 'echo LOCAL_WSL_DOCKER_OK; uname -m; id'"
           if ($LASTEXITCODE -ne 0) { throw 'WSL Docker/container test failed under the Windows Runner service account.' }
