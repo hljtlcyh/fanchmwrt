@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check WSL and Docker from the Windows Runner
-        shell: powershell
+        shell: powershell -ExecutionPolicy Bypass
         run: |
           $ErrorActionPreference = 'Stop'
           wsl.exe --status
