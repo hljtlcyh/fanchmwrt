@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - be6500-fanchmwrt-25.12.7
-      - fix/be6500-ath12k-ahb-tasklet-api
     paths:
       - '.github/workflows/build-be6500.yml'
       - 'include/**'
@@ -38,7 +37,7 @@ concurrency:
 
 jobs:
   build-ipq53xx:
-    if: (github.ref == 'refs/heads/be6500-fanchmwrt-25.12.7' || github.ref == 'refs/heads/fix/be6500-ath12k-ahb-tasklet-api') && github.event_name == 'workflow_dispatch' && inputs.mode == 'kernel'
+    if: github.ref == 'refs/heads/be6500-fanchmwrt-25.12.7' && github.event_name == 'workflow_dispatch' && inputs.mode == 'kernel'
     name: Build IPQ53xx kernel, selected kmods and BE6500 DTB
     permissions:
       contents: read
@@ -54,7 +53,7 @@ jobs:
       check: false
 
   ram-test:
-    if: (github.ref == 'refs/heads/be6500-fanchmwrt-25.12.7' || github.ref == 'refs/heads/fix/be6500-ath12k-ahb-tasklet-api') && (github.event_name == 'push' || inputs.mode == 'ram')
+    if: github.ref == 'refs/heads/be6500-fanchmwrt-25.12.7' && (github.event_name == 'push' || inputs.mode == 'ram')
     name: Build JDCloud BE6500 RAM-only FIT
     runs-on: ubuntu-latest
     timeout-minutes: 180
