@@ -186,7 +186,7 @@ jobs:
           # The container image has a known malformed generated obstack.h in
           # its initial elfutils/gnulib cache. Rebuild these two only on a cold
           # cache. Once corrected outputs are saved, subsequent runs reuse them.
-          if [ -z "${{ steps.hosttoolchain.outputs.cache-matched-key }}" ]; then
+          if [ -z "${{ steps.hosttoolchain.outputs.cache-matched-key }}" ] && [ "${{ steps.releasecache.outputs.restored }}" != "true" ]; then
             rm -rf build_dir/host/elfutils-* build_dir/host/gnulib-*
             rm -rf staging_dir/host/share/gnulib staging_dir/host/bin/gnulib-tool
           fi
