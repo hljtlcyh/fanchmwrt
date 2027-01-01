@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - be6500-fanchmwrt-25.12.7
+      - fix/be6500-ath12k-ahb-tasklet-api
     paths:
       - '.github/workflows/build-be6500.yml'
       - 'include/**'
@@ -37,7 +38,7 @@ concurrency:
 
 jobs:
   build-ipq53xx:
-    if: github.ref == 'refs/heads/be6500-fanchmwrt-25.12.7' && github.event_name == 'workflow_dispatch' && inputs.mode == 'kernel'
+    if: (github.ref == 'refs/heads/be6500-fanchmwrt-25.12.7' || github.ref == 'refs/heads/fix/be6500-ath12k-ahb-tasklet-api') && github.event_name == 'workflow_dispatch' && inputs.mode == 'kernel'
     name: Build IPQ53xx kernel, selected kmods and BE6500 DTB
     permissions:
       contents: read
@@ -53,7 +54,7 @@ jobs:
       check: false
 
   ram-test:
-    if: github.ref == 'refs/heads/be6500-fanchmwrt-25.12.7' && (github.event_name == 'push' || inputs.mode == 'ram')
+    if: (github.ref == 'refs/heads/be6500-fanchmwrt-25.12.7' || github.ref == 'refs/heads/fix/be6500-ath12k-ahb-tasklet-api') && (github.event_name == 'push' || inputs.mode == 'ram')
     name: Build JDCloud BE6500 RAM-only FIT
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -85,6 +86,38 @@ jobs:
           path: openwrt
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Restore exported BE6500 build cache
+        id: releasecache
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/be6500-cache openwrt
+          base="https://github.com/hljtlcyh/fanchmwrt/releases/download/be6500-cache-export-52082606365"
+          curl -fL --retry 3 "$base/dl.tar.zst" -o /tmp/be6500-cache/dl.tar.zst
+          curl -fL --retry 3 "$base/ccache.tar.zst" -o /tmp/be6500-cache/ccache.tar.zst
+          curl -fL --retry 3 "$base/host-tools.tar.zst" -o /tmp/be6500-cache/host-tools.tar.zst
+          curl -fL --retry 3 "$base/toolchain.tar.zst" -o /tmp/be6500-cache/toolchain.tar.zst
+          cat > /tmp/be6500-cache/SHA256SUMS <<'EOF'
+          b8ca548dca4a818b6ba9be4d1dd9aba28e0411fa8d2088450310430a6f347772  dl.tar.zst
+          c5306a9854697fae0ceb0b768461e63573f5a3b8d41cac79233848d1ee063150  ccache.tar.zst
+          f10c53f57898fd6d4ed65d0de2cfa470ab0ef121e349088546dead5466818c1e  host-tools.tar.zst
+          fbd26905866490d1fe782cce39a93710a8d39fd7141096f0a0daa0d8fcc94729  toolchain.tar.zst
+          EOF
+          (cd /tmp/be6500-cache && sha256sum -c SHA256SUMS)
+          for archive in dl ccache host-tools toolchain; do
+            tar -I 'zstd -T0' -xf "/tmp/be6500-cache/$archive.tar.zst" -C openwrt
+          done
+          test -d openwrt/dl
+          test -d openwrt/.ccache
+          test -d openwrt/build_dir/host
+          test -d openwrt/staging_dir/host
+          compgen -G 'openwrt/build_dir/toolchain-*' >/dev/null
+          compgen -G 'openwrt/staging_dir/toolchain-*' >/dev/null
+          echo "restored=true" >> "$GITHUB_OUTPUT"
+          du -sh openwrt/dl openwrt/.ccache openwrt/build_dir/host openwrt/staging_dir/host
+          find openwrt/build_dir -maxdepth 1 -type d -name 'toolchain-*' -print
+          find openwrt/staging_dir -maxdepth 1 -type d -name 'toolchain-*' -print
 
       - name: Restore downloads
         id: dl
@@ -130,8 +163,8 @@ jobs:
           for path in openwrt/build_dir/host openwrt/staging_dir/host; do
             if [ -d "$path" ]; then du -sh "$path"; else echo "MISSING: $path"; fi
           done
-          find openwrt/build_dir -maxdepth 1 -type d -name 'toolchain-*' -print
-          find openwrt/staging_dir -maxdepth 1 -type d -name 'toolchain-*' -print
+          if [ -d openwrt/build_dir ]; then find openwrt/build_dir -maxdepth 1 -type d -name 'toolchain-*' -print; fi
+          if [ -d openwrt/staging_dir ]; then find openwrt/staging_dir -maxdepth 1 -type d -name 'toolchain-*' -print; fi
 
       - name: Prepare buildbot workspace
         run: chown -R buildbot:buildbot openwrt
@@ -153,7 +186,7 @@ jobs:
           # The container image has a known malformed generated obstack.h in
           # its initial elfutils/gnulib cache. Rebuild these two only on a cold
           # cache. Once corrected outputs are saved, subsequent runs reuse them.
-          if [ -z "${{ steps.hosttoolchain.outputs.cache-matched-key }}" ]; then
+          if [ -z "${{ steps.hosttoolchain.outputs.cache-matched-key }}" ] && [ "${{ steps.releasecache.outputs.restored }}" != "true" ]; then
             rm -rf build_dir/host/elfutils-* build_dir/host/gnulib-*
             rm -rf staging_dir/host/share/gnulib staging_dir/host/bin/gnulib-tool
           fi
@@ -282,8 +315,8 @@ jobs:
         shell: su buildbot -c "bash -e -o pipefail {0}"
         working-directory: openwrt
         run: |
-          if [ "${{ steps.hosttoolchain.outputs.cache-hit }}" = "true" ]; then
-            echo "Exact host-tools/toolchain cache hit; reusing restored build outputs."
+          if [ "${{ steps.hosttoolchain.outputs.cache-hit }}" = "true" ] || [ "${{ steps.releasecache.outputs.restored }}" = "true" ]; then
+            echo "Verified BE6500 host-tools/toolchain cache restored; reusing build outputs."
           else
             make tools/install -j"$(nproc)" BUILD_LOG=1 || { .github/workflows/scripts/show_build_failures.sh; exit 1; }
           fi
@@ -292,8 +325,8 @@ jobs:
         shell: su buildbot -c "bash -e -o pipefail {0}"
         working-directory: openwrt
         run: |
-          if [ "${{ steps.hosttoolchain.outputs.cache-hit }}" = "true" ]; then
-            echo "Exact host-tools/toolchain cache hit; skipping toolchain rebuild."
+          if [ "${{ steps.hosttoolchain.outputs.cache-hit }}" = "true" ] || [ "${{ steps.releasecache.outputs.restored }}" = "true" ]; then
+            echo "Verified BE6500 host-tools/toolchain cache restored; skipping toolchain rebuild."
           else
             make toolchain/install -j"$(nproc)" BUILD_LOG=1 || { .github/workflows/scripts/show_build_failures.sh; exit 1; }
           fi

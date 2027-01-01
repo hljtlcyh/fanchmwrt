@@ -1,0 +1,35 @@
+From: OpenAI engineering
+Subject: [PATCH] ath12k: align IPQ5332 AHB CE handling with tasklet API
+
+The backports tree uses struct ath12k_ce_pipe::intr_tq and the PCI
+path uses tasklets, while the IPQ5332 AHB path still references the
+removed intr_wq work item. Convert the AHB CE interrupt path to the
+same tasklet model. Pass the PAS ID required by this kernel's
+qcom_mdt_load_no_init() declaration for the secondary firmware.
+
+--- a/drivers/net/wireless/ath/ath12k/ahb.c
++++ b/drivers/net/wireless/ath/ath12k/ahb.c
+@@ -155,1 +155,1 @@
+-static void ath12k_ahb_cancel_workqueue(struct ath12k_base *ab)
++static void ath12k_ahb_kill_tasklets(struct ath12k_base *ab)
+@@ -158,1 +158,1 @@
+-		cancel_work_sync(&ce_pipe->intr_wq);
++		tasklet_kill(&ce_pipe->intr_tq);
+@@ -365,1 +365,1 @@
+-	ath12k_ahb_cancel_workqueue(ab);
++	ath12k_ahb_kill_tasklets(ab);
+@@ -439,1 +439,1 @@
+-	ret = qcom_mdt_load_no_init(dev, fw2, fw2_name, mem_region, mem_phys,
++	ret = qcom_mdt_load_no_init(dev, fw2, fw2_name, pasid, mem_region, mem_phys,
+@@ -529,1 +529,1 @@
+-static void ath12k_ahb_ce_workqueue(struct work_struct *work)
++static void ath12k_ahb_ce_tasklet(struct tasklet_struct *t)
+@@ -530,1 +530,1 @@
+-	struct ath12k_ce_pipe *ce_pipe = from_work(ce_pipe, work, intr_wq);
++	struct ath12k_ce_pipe *ce_pipe = from_tasklet(ce_pipe, t, intr_tq);
+@@ -545,1 +545,1 @@
+-	queue_work(system_bh_wq, &ce_pipe->intr_wq);
++	tasklet_schedule(&ce_pipe->intr_tq);
+@@ -682,1 +682,1 @@
+-		INIT_WORK(&ce_pipe->intr_wq, ath12k_ahb_ce_workqueue);
++		tasklet_setup(&ce_pipe->intr_tq, ath12k_ahb_ce_tasklet);
