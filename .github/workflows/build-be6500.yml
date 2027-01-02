@@ -1,4 +1,5 @@
 name: BE6500 IPQ53xx RAM test and kernel validation
+# Follow-up RAM-only integration build after successful kernel/DTB validation.
 
 on:
   push:
