@@ -125,9 +125,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p fanchm-package-artifacts
-          find bin/packages -type f \\
-            \( -name 'libfwx_common_*.ipk' -o -name 'fwxd_*.ipk' \\
-            -o -name 'qosd_*.ipk' -o -name 'luci-theme-fanchmwrt_*.ipk' \) \\
+          find bin/packages -type f \
+            \( -name 'libfwx_common_*.ipk' -o -name 'fwxd_*.ipk' \
+            -o -name 'qosd_*.ipk' -o -name 'luci-theme-fanchmwrt_*.ipk' \) \
             -exec cp -t fanchm-package-artifacts {} +
           for pkg in libfwx_common fwxd qosd luci-theme-fanchmwrt; do
             compgen -G "fanchm-package-artifacts/${pkg}_*.ipk" >/dev/null || {
