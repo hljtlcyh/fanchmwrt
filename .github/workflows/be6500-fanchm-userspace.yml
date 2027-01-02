@@ -1,0 +1,157 @@
+name: BE6500 FanchmWrt userspace package validation
+
+on:
+  push:
+    branches:
+      - be6500-fanchmwrt-25.12.7
+    paths:
+      - '.github/workflows/be6500-fanchm-userspace.yml'
+      - 'package/fcm/**'
+      - 'feeds.conf*'
+      - 'config/**'
+      - 'include/**'
+      - 'toolchain/**'
+      - 'tools/**'
+      - 'target/linux/qualcommbe/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: be6500-fanchm-userspace-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-fanchm-userspace:
+    if: github.ref == 'refs/heads/be6500-fanchmwrt-25.12.7'
+    name: Compile FanchmWrt backend and LuCI theme for BE6500
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    container:
+      image: ghcr.io/openwrt/tools:latest
+      options: --privileged --pid=host
+    steps:
+      - name: Checkout FanchmWrt source
+        uses: actions/checkout@v7
+        with:
+          path: openwrt
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Restore verified BE6500 build cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/be6500-cache openwrt
+          base="https://github.com/hljtlcyh/fanchmwrt/releases/download/be6500-cache-export-52082606365"
+          curl -fL --retry 3 "$base/dl.tar.zst" -o /tmp/be6500-cache/dl.tar.zst
+          curl -fL --retry 3 "$base/host-tools.tar.zst" -o /tmp/be6500-cache/host-tools.tar.zst
+          curl -fL --retry 3 "$base/toolchain.tar.zst" -o /tmp/be6500-cache/toolchain.tar.zst
+          cat > /tmp/be6500-cache/SHA256SUMS <<'EOF'
+          b8ca548dca4a818b6ba9be4d1dd9aba28e0411fa8d2088450310430a6f347772  dl.tar.zst
+          f10c53f57898fd6d4ed65d0de2cfa470ab0ef121e349088546dead5466818c1e  host-tools.tar.zst
+          fbd26905866490d1fe782cce39a93710a8d39fd7141096f0a0daa0d8fcc94729  toolchain.tar.zst
+          EOF
+          (cd /tmp/be6500-cache && sha256sum -c SHA256SUMS)
+          for archive in dl host-tools toolchain; do
+            tar -I 'zstd -T0' -xf "/tmp/be6500-cache/$archive.tar.zst" -C openwrt
+          done
+          test -d openwrt/dl
+          test -d openwrt/build_dir/host
+          test -d openwrt/staging_dir/host
+          compgen -G 'openwrt/build_dir/toolchain-*' >/dev/null
+          compgen -G 'openwrt/staging_dir/toolchain-*' >/dev/null
+          du -sh openwrt/dl openwrt/build_dir/host openwrt/staging_dir/host
+
+      - name: Prepare build workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          chown -R buildbot:buildbot openwrt
+
+      - name: Configure only BE6500 and FanchmWrt packages
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: |
+          cat > .config <<'EOF'
+          CONFIG_TARGET_qualcommbe=y
+          CONFIG_TARGET_qualcommbe_ipq53xx=y
+          CONFIG_TARGET_qualcommbe_ipq53xx_DEVICE_jdcloud_be6500_ram=y
+          CONFIG_DEVEL=y
+          CONFIG_CCACHE=y
+          CONFIG_PACKAGE_luci=y
+          CONFIG_PACKAGE_libfwx_common=y
+          CONFIG_PACKAGE_fwxd=y
+          CONFIG_PACKAGE_qosd=y
+          CONFIG_PACKAGE_luci-theme-fanchmwrt=y
+          EOF
+          ./scripts/feeds update packages luci fanchmwrt
+          ./scripts/feeds install -a -p packages
+          ./scripts/feeds install -a -p luci
+          ./scripts/feeds install -a -p fanchmwrt
+          make defconfig
+          for symbol in \
+            CONFIG_TARGET_qualcommbe \
+            CONFIG_TARGET_qualcommbe_ipq53xx \
+            CONFIG_TARGET_qualcommbe_ipq53xx_DEVICE_jdcloud_be6500_ram \
+            CONFIG_PACKAGE_libfwx_common \
+            CONFIG_PACKAGE_fwxd \
+            CONFIG_PACKAGE_qosd \
+            CONFIG_PACKAGE_luci-theme-fanchmwrt; do
+            grep -Fxq "$symbol=y" .config || { echo "Required config missing: $symbol"; exit 1; }
+          done
+          if grep -Eq '^CONFIG_TARGET_qualcommbe_ipq95xx=y$' .config; then
+            echo "Unexpected IPQ95xx target selected"
+            exit 1
+          fi
+          ./scripts/diffconfig.sh
+
+      - name: Compile FanchmWrt userspace components
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: |
+          make -j"$(nproc)" BUILD_LOG=1 \
+            package/fcm/libfwx_common/compile \
+            package/fcm/fwxd/compile \
+            package/fcm/qosd/compile \
+            package/fcm/luci-theme-fanchmwrt/compile \
+            || { .github/workflows/scripts/show_build_failures.sh; exit 1; }
+
+      - name: Validate package outputs
+        shell: su buildbot -c "bash -e -o pipefail {0}"
+        working-directory: openwrt
+        run: |
+          set -euo pipefail
+          mkdir -p fanchm-package-artifacts
+          find bin/packages -type f \\
+            \( -name 'libfwx_common_*.ipk' -o -name 'fwxd_*.ipk' \\
+            -o -name 'qosd_*.ipk' -o -name 'luci-theme-fanchmwrt_*.ipk' \) \\
+            -exec cp -t fanchm-package-artifacts {} +
+          for pkg in libfwx_common fwxd qosd luci-theme-fanchmwrt; do
+            compgen -G "fanchm-package-artifacts/${pkg}_*.ipk" >/dev/null || {
+              echo "Missing compiled package: $pkg"
+              exit 1
+            }
+          done
+          git rev-parse HEAD > fanchm-package-artifacts/source-commit.txt
+          (cd fanchm-package-artifacts && sha256sum -- *.ipk > sha256sums)
+          ls -lh fanchm-package-artifacts
+
+      - name: Upload FanchmWrt package validation artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-FANCHMWRT-USERSPACE-PACKAGES-NOT-FIRMWARE
+          path: openwrt/fanchm-package-artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE6500-FANCHMWRT-USERSPACE-FAILURE-LOGS
+          path: openwrt/logs/
+          if-no-files-found: ignore
+          retention-days: 7
