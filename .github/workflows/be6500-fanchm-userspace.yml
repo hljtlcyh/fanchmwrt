@@ -146,18 +146,25 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p fanchm-package-artifacts
-          find bin/packages -type f \
-            \( -name 'libfwx_common_*.ipk' -o -name 'fwxd_*.ipk' \
-            -o -name 'qosd_*.ipk' -o -name 'luci-theme-fanchmwrt_*.ipk' \) \
+          # This FanchmWrt tree uses the APK package backend, not legacy IPK.
+          # Keep both extensions for compatibility with older build configurations.
+          find bin/packages -type f \\
+            \\( -name 'libfwx_common-*.apk' -o -name 'libfwx_common_*.ipk' \\
+            -o -name 'fwxd-*.apk' -o -name 'fwxd_*.ipk' \\
+            -o -name 'qosd-*.apk' -o -name 'qosd_*.ipk' \\
+            -o -name 'luci-theme-fanchmwrt-*.apk' -o -name 'luci-theme-fanchmwrt_*.ipk' \\) \\
             -exec cp -t fanchm-package-artifacts {} +
+          echo "Package files found:"
+          find bin/packages -type f \\( -name '*.apk' -o -name '*.ipk' \\) -printf '%p\\n' | sort
           for pkg in libfwx_common fwxd qosd luci-theme-fanchmwrt; do
+            compgen -G "fanchm-package-artifacts/${pkg}-*.apk" >/dev/null ||
             compgen -G "fanchm-package-artifacts/${pkg}_*.ipk" >/dev/null || {
               echo "Missing compiled package: $pkg"
               exit 1
             }
           done
           git rev-parse HEAD > fanchm-package-artifacts/source-commit.txt
-          (cd fanchm-package-artifacts && sha256sum -- *.ipk > sha256sums)
+          (cd fanchm-package-artifacts && sha256sum -- *.apk *.ipk 2>/dev/null > sha256sums || sha256sum -- *.apk > sha256sums)
           ls -lh fanchm-package-artifacts
 
       - name: Upload FanchmWrt package validation artifacts
