@@ -146,11 +146,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p fanchm-package-artifacts
-          shopt -s nullglob
-          for pattern in             'bin/packages/*/libfwx_common-*.apk'             'bin/packages/*/libfwx_common_*.ipk'             'bin/packages/*/fwxd-*.apk'             'bin/packages/*/fwxd_*.ipk'             'bin/packages/*/qosd-*.apk'             'bin/packages/*/qosd_*.ipk'             'bin/packages/*/luci-theme-fanchmwrt-*.apk'             'bin/packages/*/luci-theme-fanchmwrt_*.ipk'; do
-            for package_file in $pattern; do
-              cp "$package_file" fanchm-package-artifacts/
-            done
+          shopt -s globstar nullglob
+          for package_file in bin/packages/**/*.apk bin/packages/**/*.ipk; do
+            [[ -f "$package_file" ]] || continue
+            package_name="${package_file##*/}"
+            case "$package_name" in
+              libfwx_common-*.apk|libfwx_common_*.ipk|fwxd-*.apk|fwxd_*.ipk|qosd-*.apk|qosd_*.ipk|luci-theme-fanchmwrt-*.apk|luci-theme-fanchmwrt_*.ipk)
+                cp "$package_file" fanchm-package-artifacts/
+                ;;
+            esac
           done
           echo "Package files collected:"
           ls -lh fanchm-package-artifacts
